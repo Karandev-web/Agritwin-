@@ -1,0 +1,83 @@
+# ==============================================================================
+# AgriTwin .gitignore
+# ==============================================================================
+
+# Environment & Secrets (NEVER COMMIT)
+.env
+.env.local
+.env.*.local
+*.pem
+*.key
+*.cert
+
+# Node.js Dependencies & Build Artifacts
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.pnpm-debug.log*
+dist/
+build/
+out/
+.next/
+.cache/
+
+# Python Virtual Environments & Bytecode
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+env/
+venv/
+.venv/
+ENV/
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+
+# Logs & Binaries
+*.log
+tunnel.log
+*.exe
+cloudflared.exe
+*.dll
+*.dylib
+
+# Raw Training Datasets & Archives (Keep models/crop_scanner intact)
+data/crop_dataset/
+*.zip
+*.tar.gz
+*.rar
+*.7z
+
+# Temporary / Scratch & Test Profiles
+scratch/
+tmp/
+temp/
+.tempmediaStorage/
+
+# Operating System & IDE Files
+.DS_Store
+Thumbs.db
+ehthumbs.db
+[Dd]esktop.ini
+.vscode/
+.idea/
+*.sublime-project
+*.sublime-workspace
+*.swp
+*.swo
+*~

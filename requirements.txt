@@ -1,0 +1,11 @@
+# AgriTwin AI Crop Scanner Microservice Dependencies
+# Install with: pip install -r requirements.txt
+
+fastapi>=0.110.0
+uvicorn>=0.28.0
+pydantic>=2.6.0
+pillow>=10.0.0
+numpy>=1.24.0
+python-dotenv>=1.0.0
+tensorflow>=2.15.0
+h5py>=3.10.0

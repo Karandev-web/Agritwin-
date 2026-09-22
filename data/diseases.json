@@ -1,0 +1,158 @@
+{
+  "crops": {
+    "wheat": {
+      "name": "Wheat",
+      "growthStages": ["Seedling", "Tillering", "Jointing", "Heading", "Flowering", "Grain Filling", "Maturity"],
+      "diseases": [
+        {
+          "id": "wheat_yellow_rust",
+          "name": "Yellow Rust (Stripe Rust)",
+          "scientificName": "Puccinia striiformis",
+          "favourableTemp": { "min": 8, "max": 18, "optMin": 10, "optMax": 15 },
+          "favourableHumidity": { "min": 75, "opt": 85 },
+          "favourableRain": true,
+          "susceptibleStages": ["Tillering", "Jointing", "Heading"],
+          "lookAlikeIssues": ["Nitrogen Deficiency", "Brown Rust", "Physiological Leaf Spot"],
+          "sourceNote": "ICAR-Indian Institute of Wheat and Barley Research (IIWBR) Advisory",
+          "description": "Yellow pustules arranged in linear stripes on leaf blades, causing severe yield loss if untreated.",
+          "preventativeActions": ["Spray Propiconazole 25% EC @ 1 ml/L", "Avoid excessive nitrogen", "Use resistant varieties like PBW 725"]
+        },
+        {
+          "id": "wheat_powdery_mildew",
+          "name": "Powdery Mildew",
+          "scientificName": "Blumeria graminis",
+          "favourableTemp": { "min": 15, "max": 22, "optMin": 16, "optMax": 20 },
+          "favourableHumidity": { "min": 80, "opt": 90 },
+          "favourableRain": false,
+          "susceptibleStages": ["Tillering", "Jointing", "Heading"],
+          "lookAlikeIssues": ["Downy Mildew", "Dust/Pollen accumulation"],
+          "sourceNote": "PAU Agricultural Advisory Bulletin",
+          "description": "White fluffy powder patches appearing on upper surface of leaves and stems.",
+          "preventativeActions": ["Apply Wettable Sulphur 80% WP @ 3g/L", "Ensure proper field aeration", "Balanced potassium fertilization"]
+        },
+        {
+          "id": "wheat_aphids",
+          "name": "Wheat Aphids",
+          "scientificName": "Sitobion avenae",
+          "favourableTemp": { "min": 18, "max": 28, "optMin": 20, "optMax": 25 },
+          "favourableHumidity": { "min": 45, "opt": 60 },
+          "favourableRain": false,
+          "susceptibleStages": ["Heading", "Flowering", "Grain Filling"],
+          "lookAlikeIssues": ["Thrips Damage", "Mite Infestation"],
+          "sourceNote": "KVK Crop Protection Manual",
+          "description": "Small green/black insects sucking sap from ears and leaves, secreting honeydew causing black mold.",
+          "preventativeActions": ["Spray Imidacloprid 17.8% SL @ 0.5 ml/L", "Conserve ladybird beetles", "Yellow sticky traps @ 10/acre"]
+        }
+      ]
+    },
+    "rice": {
+      "name": "Rice (Paddy)",
+      "growthStages": ["Nursery", "Tillering", "Panicle Initiation", "Booting", "Heading", "Milking", "Maturity"],
+      "diseases": [
+        {
+          "id": "rice_blast",
+          "name": "Rice Blast",
+          "scientificName": "Magnaporthe oryzae",
+          "favourableTemp": { "min": 20, "max": 28, "optMin": 22, "optMax": 25 },
+          "favourableHumidity": { "min": 85, "opt": 92 },
+          "favourableRain": true,
+          "susceptibleStages": ["Tillering", "Panicle Initiation", "Booting", "Heading"],
+          "lookAlikeIssues": ["Brown Spot", "Bacterial Leaf Blight"],
+          "sourceNote": "IRRI & ICAR Rice Protection Guidelines",
+          "description": "Spindle-shaped lesions with grayish-white centers and dark reddish-brown margins on leaves and node joints.",
+          "preventativeActions": ["Foliar spray of Tricyclazole 75% WP @ 0.6 g/L", "Avoid late night nitrogen application", "Maintain 2-5 cm water level"]
+        },
+        {
+          "id": "rice_brown_spot",
+          "name": "Brown Spot",
+          "scientificName": "Bipolaris oryzae",
+          "favourableTemp": { "min": 25, "max": 32, "optMin": 28, "optMax": 30 },
+          "favourableHumidity": { "min": 80, "opt": 88 },
+          "favourableRain": true,
+          "susceptibleStages": ["Nursery", "Tillering", "Milking"],
+          "lookAlikeIssues": ["Rice Blast", "Potassium Deficiency"],
+          "sourceNote": "State Department of Agriculture Advisory",
+          "description": "Oval brown lesions with yellow halo, associated with nutrient-deficient or water-stressed soils.",
+          "preventativeActions": ["Apply Mancozeb 75% WP @ 2 g/L", "Correct soil potash deficiency", "Seed treatment with Carbendazim"]
+        },
+        {
+          "id": "rice_sheath_blight",
+          "name": "Sheath Blight",
+          "scientificName": "Rhizoctonia solani",
+          "favourableTemp": { "min": 28, "max": 35, "optMin": 30, "optMax": 32 },
+          "favourableHumidity": { "min": 88, "opt": 95 },
+          "favourableRain": true,
+          "susceptibleStages": ["Tillering", "Panicle Initiation", "Booting"],
+          "lookAlikeIssues": ["Sheath Rot", "Stem Rot"],
+          "sourceNote": "National Rice Research Institute Bulletin",
+          "description": "Oval or irregular greenish-gray spots with brownish borders on leaf sheaths near water line.",
+          "preventativeActions": ["Spray Hexaconazole 5% EC @ 2 ml/L", "Maintain plant spacing", "Drain excess water"]
+        }
+      ]
+    },
+    "maize": {
+      "name": "Maize (Corn)",
+      "growthStages": ["Germination", "Vegetative", "Tasseling", "Silking", "Grain Filling", "Maturity"],
+      "diseases": [
+        {
+          "id": "maize_fall_armyworm",
+          "name": "Fall Armyworm (FAW)",
+          "scientificName": "Spodoptera frugiperda",
+          "favourableTemp": { "min": 22, "max": 34, "optMin": 26, "optMax": 30 },
+          "favourableHumidity": { "min": 60, "opt": 75 },
+          "favourableRain": false,
+          "susceptibleStages": ["Vegetative", "Tasseling", "Silking"],
+          "lookAlikeIssues": ["Stem Borer Damage", "Cutworm"],
+          "sourceNote": "ICAR-Directorate of Maize Research Alert",
+          "description": "Whorl destruction with heavy frass accumulation and inverted Y mark on larvae head.",
+          "preventativeActions": ["Apply Chlorantraniliprole 18.5% SC @ 0.4 ml/L in whorl", "Pheromone traps @ 5/acre", "Sand/ash whorl application"]
+        },
+        {
+          "id": "maize_northern_blight",
+          "name": "Northern Corn Leaf Blight",
+          "scientificName": "Exserohilum turcicum",
+          "favourableTemp": { "min": 18, "max": 27, "optMin": 20, "optMax": 24 },
+          "favourableHumidity": { "min": 80, "opt": 90 },
+          "favourableRain": true,
+          "susceptibleStages": ["Vegetative", "Tasseling", "Silking"],
+          "lookAlikeIssues": ["Southern Leaf Blight", "Stewart's Wilt"],
+          "sourceNote": "KVK Maize Health Advisory",
+          "description": "Long elliptical grayish-green or tan lesions on lower leaves expanding upwards.",
+          "preventativeActions": ["Spray Mancozeb + Carbendazim @ 2g/L", "Crop rotation with legumes", "Use tolerant hybrids"]
+        }
+      ]
+    },
+    "cotton": {
+      "name": "Cotton",
+      "growthStages": ["Seedling", "Vegetative", "Squaring", "Flowering", "Boll Formation", "Boll Bursting"],
+      "diseases": [
+        {
+          "id": "cotton_pink_bollworm",
+          "name": "Pink Bollworm",
+          "scientificName": "Pectinophora gossypiella",
+          "favourableTemp": { "min": 24, "max": 35, "optMin": 28, "optMax": 32 },
+          "favourableHumidity": { "min": 65, "opt": 80 },
+          "favourableRain": false,
+          "susceptibleStages": ["Squaring", "Flowering", "Boll Formation"],
+          "lookAlikeIssues": ["American Bollworm", "Spotted Bollworm"],
+          "sourceNote": "CICR Nagpur Cotton Insect Alert",
+          "description": "Rosetted flowers, bored green bolls with lint staining and immature seed destruction.",
+          "preventativeActions": ["Pheromone traps @ 8/acre for monitoring", "Spray Profenofos 50% EC @ 2 ml/L", "Destroy crop residue post harvest"]
+        },
+        {
+          "id": "cotton_leaf_curl",
+          "name": "Cotton Leaf Curl Virus (CLCuV)",
+          "scientificName": "Begomovirus (Whitefly vector)",
+          "favourableTemp": { "min": 26, "max": 38, "optMin": 30, "optMax": 35 },
+          "favourableHumidity": { "min": 50, "opt": 65 },
+          "favourableRain": false,
+          "susceptibleStages": ["Seedling", "Vegetative", "Squaring"],
+          "lookAlikeIssues": ["Herbicide Injury", "Micronutrient Deficiency"],
+          "sourceNote": "North Zone Cotton Advisory Committee",
+          "description": "Upward thickening and curling of leaf margins, dark green leaf enations, and stunted plant growth.",
+          "preventativeActions": ["Control Whitefly vector using Diafenthiuron 50% WP @ 1.2 g/L", "Remove alternate weed hosts", "Plant resistant Bt cultivars"]
+        }
+      ]
+    }
+  }
+}

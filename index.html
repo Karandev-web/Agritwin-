@@ -1,0 +1,2968 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AgriTwin - Smart Farming Portal</title>
+  
+  <!-- Favicon -->
+  <link rel="icon" type="image/png" href="assets/logo-icon.png">
+  <link rel="apple-touch-icon" href="assets/logo-icon.png">
+  
+  <!-- FontAwesome 6 Icons (Local Bundled + CDN Fallback) -->
+  <link rel="stylesheet" href="assets/fontawesome/all.min.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" crossorigin="anonymous" referrerpolicy="no-referrer">
+  
+  <!-- Leaflet CSS for Maps -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+
+  <!-- App Styles -->
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+  <!-- AgriTwin Smart Application Loading / Splash Screen -->
+  <div id="appSplashScreen" class="app-splash-screen" role="dialog" aria-modal="true" aria-label="Loading AgriTwin">
+    <div class="splash-content">
+      <!-- Ambient Glow Backdrop -->
+      <div class="splash-glow"></div>
+
+      <!-- Logo Showcase with Orbital Tech Ring -->
+      <div class="splash-logo-wrapper">
+        <div class="splash-orbit-pulse"></div>
+        <div class="splash-logo-badge">
+          <img src="assets/logo-icon.png" alt="AgriTwin Logo" class="splash-logo-img">
+        </div>
+      </div>
+
+      <!-- App Branding -->
+      <div class="splash-brand-text">
+        <h1 class="splash-title">AgriTwin</h1>
+        <div class="splash-tagline">SMARTER GROWTH • किसान की डिजिटल शक्ति</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==========================================================================
+       SUPABASE FARMER AUTHENTICATION SYSTEM (LOGIN / SIGN UP / OTP / RESET)
+       ========================================================================== -->
+  <div id="authScreen" class="auth-screen-overlay auth-hidden" role="dialog" aria-modal="true" aria-label="Farmer Authentication">
+    <div class="auth-container">
+      
+      <!-- Brand Header -->
+      <div class="auth-brand-header">
+        <div class="auth-brand-logo-badge">
+          <img src="assets/logo-icon.png" alt="AgriTwin Logo" class="auth-brand-logo-img">
+        </div>
+        <h1 class="auth-brand-title">AgriTwin</h1>
+        <p class="auth-brand-tagline">SMARTER GROWTH • किसान की डिजिटल शक्ति</p>
+      </div>
+
+      <!-- Auth Card -->
+      <div class="auth-card">
+
+        <!-- Global Auth Alert Banner -->
+        <div id="authAlertBanner" class="auth-alert-banner" style="display:none;"></div>
+
+        <!-- 1. SIGN IN VIEW -->
+        <div id="authViewLogin">
+          <div class="auth-tabs">
+            <button type="button" class="auth-tab-btn active" onclick="switchAuthView('login')" data-i18n="signInTab">Sign In</button>
+            <button type="button" class="auth-tab-btn" onclick="switchAuthView('signup')" data-i18n="newFarmerTab">New Farmer Registration</button>
+          </div>
+
+          <div class="auth-view-header">
+            <h2 class="auth-view-title" data-i18n="welcomeBack">Welcome Back, Farmer!</h2>
+            <p class="auth-view-sub" data-i18n="signInSub">Sign in to monitor crops, soil telemetry &amp; digital twin</p>
+          </div>
+
+          <form id="farmerLoginForm" onsubmit="handleFarmerLogin(event)" novalidate>
+            <div class="form-group">
+              <label class="form-label" for="loginEmail" data-i18n="emailLabel">Email Address</label>
+              <input type="email" id="loginEmail" class="form-input" data-i18n-placeholder="emailPlaceholder" placeholder="Enter registered email" required autocomplete="email">
+            </div>
+
+            <div class="form-group">
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+                <label class="form-label" for="loginPassword" style="margin:0;" data-i18n="passwordLabel">Password</label>
+                <a href="javascript:void(0)" class="auth-link" style="font-size:0.75rem;" onclick="switchAuthView('forgot')" data-i18n="forgotPassword">Forgot Password?</a>
+              </div>
+              <div class="auth-input-wrapper">
+                <input type="password" id="loginPassword" class="form-input" data-i18n-placeholder="passwordPlaceholder" placeholder="Enter password" required autocomplete="current-password">
+                <button type="button" class="auth-toggle-pwd" onclick="togglePasswordVisibility('loginPassword', this)" aria-label="Toggle password visibility">
+                  <i class="fa-regular fa-eye"></i>
+                </button>
+              </div>
+            </div>
+
+            <button type="submit" id="loginSubmitBtn" class="auth-btn-primary">
+              <i class="fa-solid fa-arrow-right-to-bracket"></i>
+              <span data-i18n="signInBtn">Sign In</span>
+            </button>
+          </form>
+
+          <div class="auth-footer-links" style="justify-content:center; margin-top:20px;">
+            <span style="color:var(--text-muted);" data-i18n="noAccount">Don't have an account? </span>
+            <a href="javascript:void(0)" class="auth-link ms-1" onclick="switchAuthView('signup')" data-i18n="createAccount">Create Account</a>
+          </div>
+        </div>
+
+        <!-- 2. SIGN UP VIEW -->
+        <div id="authViewSignup" style="display:none;">
+          <div class="auth-tabs">
+            <button type="button" class="auth-tab-btn" onclick="switchAuthView('login')" data-i18n="signInTab">Sign In</button>
+            <button type="button" class="auth-tab-btn active" onclick="switchAuthView('signup')" data-i18n="newFarmerTab">New Farmer Registration</button>
+          </div>
+
+          <div class="auth-view-header">
+            <h2 class="auth-view-title" data-i18n="registerTitle">Register Farmer Account</h2>
+            <p class="auth-view-sub" data-i18n="registerSub">Join AgriTwin to connect your field with smart AI advice</p>
+          </div>
+
+          <form id="farmerSignupForm" onsubmit="handleFarmerSignUp(event)" novalidate>
+            <div class="form-group">
+              <label class="form-label" for="signupName" data-i18n="fullNameLabel">Full Name *</label>
+              <input type="text" id="signupName" class="form-input" data-i18n-placeholder="fullNamePlaceholder" placeholder="Enter farmer's full name" required autocomplete="name">
+            </div>
+
+            <div class="auth-grid-2">
+              <div class="form-group">
+                <label class="form-label" for="signupEmail" data-i18n="emailLabel">Email *</label>
+                <input type="email" id="signupEmail" class="form-input" placeholder="farmer@gmail.com" required autocomplete="email">
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="signupPhone" data-i18n="mobileLabel">Mobile *</label>
+                <input type="tel" id="signupPhone" class="form-input" data-i18n-placeholder="mobilePlaceholder" placeholder="Enter 10-digit mobile number" maxlength="10" required autocomplete="tel">
+              </div>
+            </div>
+
+            <div class="auth-grid-2">
+              <div class="form-group">
+                <label class="form-label" for="signupVillage" data-i18n="villageLabel">Village / Taluka / Location *</label>
+                <input type="text" id="signupVillage" class="form-input" data-i18n-placeholder="villagePlaceholder" placeholder="e.g. Rampur / Sector 4" required>
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="signupState" data-i18n="stateLabel">State *</label>
+                <select id="signupState" class="form-input" required>
+                  <option value="Punjab" selected>Punjab (पंजाब)</option>
+                  <option value="Haryana">Haryana (हरियाणा)</option>
+                  <option value="Uttar Pradesh">Uttar Pradesh (उत्तर प्रदेश)</option>
+                  <option value="Rajasthan">Rajasthan (राजस्थान)</option>
+                  <option value="Gujarat">Gujarat (गुजरात)</option>
+                  <option value="Maharashtra">Maharashtra (महाराष्ट्र)</option>
+                  <option value="Madhya Pradesh">Madhya Pradesh (मध्य प्रदेश)</option>
+                  <option value="Karnataka">Karnataka (कर्नाटक)</option>
+                  <option value="Tamil Nadu">Tamil Nadu (तमिलनाडु)</option>
+                  <option value="Andhra Pradesh">Andhra Pradesh (आंध्र प्रदेश)</option>
+                  <option value="Telangana">Telangana (तेलंगाना)</option>
+                  <option value="Bihar">Bihar (बिहार)</option>
+                  <option value="West Bengal">West Bengal (पश्चिम बंगाल)</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="auth-grid-2">
+              <div class="form-group">
+                <label class="form-label" for="signupFarmArea" data-i18n="farmAreaLabel">Farm Area (Acres) *</label>
+                <input type="number" id="signupFarmArea" class="form-input" placeholder="e.g. 4.5" step="0.1" min="0.1" required>
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="signupCrop" data-i18n="primaryCropLabel">Primary Crop *</label>
+                <select id="signupCrop" class="form-input" required>
+                  <option value="Wheat" selected>Wheat (गेहूं)</option>
+                  <option value="BT Cotton">BT Cotton (कपास)</option>
+                  <option value="Rice (Paddy)">Rice / Paddy (धान)</option>
+                  <option value="Mustard">Mustard (सरसों)</option>
+                  <option value="Sugarcane">Sugarcane (गन्ना)</option>
+                  <option value="Maize">Maize (मक्का)</option>
+                  <option value="Tomato">Tomato (टमाटर)</option>
+                  <option value="Potato">Potato (आलू)</option>
+                  <option value="Groundnut">Groundnut (मूंगफली)</option>
+                  <option value="Soybean">Soybean (सोयाबीन)</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="auth-grid-2">
+              <div class="form-group">
+                <label class="form-label" for="signupPassword" data-i18n="passwordLabel">Password *</label>
+                <div class="auth-input-wrapper">
+                  <input type="password" id="signupPassword" class="form-input" data-i18n-placeholder="passwordPlaceholder" placeholder="Min 6 characters" required autocomplete="new-password">
+                  <button type="button" class="auth-toggle-pwd" onclick="togglePasswordVisibility('signupPassword', this)" aria-label="Toggle password">
+                    <i class="fa-regular fa-eye"></i>
+                  </button>
+                </div>
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="signupConfirmPassword" data-i18n="confirmPasswordLabel">Confirm Password *</label>
+                <div class="auth-input-wrapper">
+                  <input type="password" id="signupConfirmPassword" class="form-input" data-i18n-placeholder="confirmPasswordPlaceholder" placeholder="Re-enter password" required autocomplete="new-password">
+                  <button type="button" class="auth-toggle-pwd" onclick="togglePasswordVisibility('signupConfirmPassword', this)" aria-label="Toggle password">
+                    <i class="fa-regular fa-eye"></i>
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <button type="submit" id="signupSubmitBtn" class="auth-btn-primary">
+              <i class="fa-solid fa-user-check"></i>
+              <span data-i18n="registerBtn">Register Account</span>
+            </button>
+          </form>
+
+          <div class="auth-footer-links" style="justify-content:center; margin-top:20px;">
+            <span style="color:var(--text-muted);" data-i18n="alreadyHaveAccount">Already have an account? </span>
+            <a href="javascript:void(0)" class="auth-link ms-1" onclick="switchAuthView('login')">Sign In</a>
+          </div>
+        </div>
+
+        <!-- 3. EMAIL OTP VERIFICATION VIEW -->
+        <div id="authViewOtp" style="display:none;">
+          <div class="auth-view-header" style="text-align:center;">
+            <div style="width:54px; height:54px; border-radius:50%; background:rgba(22, 163, 74, 0.12); color:#15803d; display:flex; align-items:center; justify-content:center; font-size:1.5rem; margin:0 auto 12px;">
+              <i class="fa-solid fa-envelope-circle-check"></i>
+            </div>
+            <h2 class="auth-view-title" data-i18n="verifyEmailTitle">Verify Your Email</h2>
+            <p class="auth-view-sub" data-i18n="verifyEmailSub">We sent a 6-digit verification code to:</p>
+            <div id="otpTargetEmail" style="font-weight:800; color:#15803d; font-size:0.88rem; margin-top:4px;">farmer@email.com</div>
+          </div>
+
+          <form id="farmerOtpForm" onsubmit="handleOtpVerification(event)" novalidate>
+            <div class="form-group" style="text-align:center; margin:16px 0;">
+              <label class="form-label" for="otpInput" style="margin-bottom:8px;" data-i18n="enterOtpLabel">Enter 6-Digit Code</label>
+              <input type="text" id="otpInput" class="otp-input-box" placeholder="••••••" maxlength="6" inputmode="numeric" pattern="[0-9]*" autocomplete="one-time-code" required>
+            </div>
+
+            <button type="submit" id="otpSubmitBtn" class="auth-btn-primary">
+              <i class="fa-solid fa-shield-halved"></i>
+              <span data-i18n="verifyOtpBtn">Verify &amp; Continue</span>
+            </button>
+          </form>
+
+          <div class="otp-resend-row">
+            <div>
+              <span style="color:var(--text-muted);">Didn't receive code?</span>
+            </div>
+            <div>
+              <button type="button" id="otpResendBtn" class="btn-link" style="border:none; background:none; font-weight:700; color:#15803d; cursor:pointer;" onclick="handleResendOtp()" data-i18n="resendCode">
+                Resend OTP
+              </button>
+              <span id="otpCooldownBadge" class="otp-cooldown-badge" style="display:none;">Resend in 60s</span>
+            </div>
+          </div>
+
+          <div style="text-align:center; margin-top:20px;">
+            <a href="javascript:void(0)" class="auth-link" style="font-size:0.82rem;" onclick="switchAuthView('login')">
+              <i class="fa-solid fa-arrow-left me-1"></i> <span data-i18n="backToSignIn">Back to Sign In</span>
+            </a>
+          </div>
+        </div>
+
+        <!-- 4. FORGOT PASSWORD VIEW -->
+        <div id="authViewForgot" style="display:none;">
+          <div class="auth-view-header">
+            <h2 class="auth-view-title" data-i18n="resetPasswordTitle">Reset Password</h2>
+            <p class="auth-view-sub" data-i18n="resetPasswordSub">Enter your registered farmer email to receive a password reset code</p>
+          </div>
+
+          <form id="farmerForgotForm" onsubmit="handleForgotPassword(event)" novalidate>
+            <div class="form-group">
+              <label class="form-label" for="forgotEmail" data-i18n="emailLabel">Registered Email Address</label>
+              <input type="email" id="forgotEmail" class="form-input" placeholder="e.g. farmer@agritwin.com" required autocomplete="email">
+            </div>
+
+            <button type="submit" id="forgotSubmitBtn" class="auth-btn-primary">
+              <i class="fa-solid fa-paper-plane"></i>
+              <span data-i18n="sendResetCodeBtn">Send Reset Code</span>
+            </button>
+          </form>
+
+          <div style="text-align:center; margin-top:20px;">
+            <a href="javascript:void(0)" class="auth-link" style="font-size:0.82rem;" onclick="switchAuthView('login')">
+              <i class="fa-solid fa-arrow-left me-1"></i> Back to Sign In
+            </a>
+          </div>
+        </div>
+
+        <!-- 5. RESET PASSWORD VIEW -->
+        <div id="authViewReset" style="display:none;">
+          <div class="auth-view-header">
+            <h2 class="auth-view-title" data-i18n="setNewPasswordTitle">Set New Password</h2>
+            <p class="auth-view-sub" data-i18n="setNewPasswordSub">Enter the recovery code sent to your email and your new password</p>
+          </div>
+
+          <form id="farmerResetForm" onsubmit="handleResetPassword(event)" novalidate>
+            <div class="form-group">
+              <label class="form-label" for="resetEmail">Email Address</label>
+              <input type="email" id="resetEmail" class="form-input" required autocomplete="email">
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" for="resetOtpCode" data-i18n="resetCodeLabel">Recovery / Reset Code</label>
+              <input type="text" id="resetOtpCode" class="form-input" data-i18n-placeholder="resetCodePlaceholder" placeholder="6-digit code" maxlength="6" inputmode="numeric" required>
+            </div>
+
+            <div class="auth-grid-2">
+              <div class="form-group">
+                <label class="form-label" for="resetPassword" data-i18n="newPasswordLabel">New Password</label>
+                <div class="auth-input-wrapper">
+                  <input type="password" id="resetPassword" class="form-input" data-i18n-placeholder="newPasswordPlaceholder" placeholder="Min 6 chars" required autocomplete="new-password">
+                  <button type="button" class="auth-toggle-pwd" onclick="togglePasswordVisibility('resetPassword', this)">
+                    <i class="fa-regular fa-eye"></i>
+                  </button>
+                </div>
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="resetConfirmPassword">Confirm Password</label>
+                <div class="auth-input-wrapper">
+                  <input type="password" id="resetConfirmPassword" class="form-input" placeholder="Re-enter password" required autocomplete="new-password">
+                  <button type="button" class="auth-toggle-pwd" onclick="togglePasswordVisibility('resetConfirmPassword', this)">
+                    <i class="fa-regular fa-eye"></i>
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <button type="submit" id="resetSubmitBtn" class="auth-btn-primary">
+              <i class="fa-solid fa-lock"></i>
+              <span data-i18n="updatePasswordBtn">Update Password</span>
+            </button>
+          </form>
+
+          <div style="text-align:center; margin-top:20px;">
+            <a href="javascript:void(0)" class="auth-link" style="font-size:0.82rem;" onclick="switchAuthView('login')">
+              <i class="fa-solid fa-arrow-left me-1"></i> Back to Sign In
+            </a>
+          </div>
+        </div>
+
+      </div>
+
+    </div>
+  </div>
+
+
+  <!-- Main Responsive App Viewport Container -->
+  <div class="app-viewport">
+    
+
+
+    <!-- App Header (Simplified) -->
+    <header class="app-header">
+      <div class="header-brand" onclick="switchScreen('home')" aria-label="AgriTwin Home">
+        <div class="brand-icon">
+          <img src="assets/logo-icon.png" alt="AgriTwin Logo" class="brand-logo-img">
+        </div>
+        <div>
+          <span style="font-size:1.15rem; font-weight:800; color:var(--text-main); display:block; line-height:1.1;" data-i18n="appName">AgriTwin</span>
+        </div>
+      </div>
+
+      <div class="header-controls">
+        <button class="icon-btn" onclick="switchScreen('notifications')" title="Notifications & Alerts" aria-label="Notifications" style="position:relative;">
+          <i class="fa-regular fa-bell"></i>
+          <span class="notif-badge-count" id="notifBadgeCount">3</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main View Area -->
+    <main class="app-content" id="mainContent">
+
+      <!-- ================= 1. HOME / FARMER DASHBOARD ================= -->
+      <section id="screen-home" class="screen-view active">
+        
+        <!-- Farmer Header with Avatar, Greeting, Location and Weather -->
+        <div class="farmer-hero-card" style="margin-bottom:16px;">
+          <div class="farmer-avatar-wrapper" onclick="switchScreen('profile')" style="cursor:pointer;" title="View Farmer Profile">
+            <img src="https://images.unsplash.com/photo-1595273670150-bd0c3c392e46?auto=format&fit=crop&w=200&q=80" alt="Farmer Avatar" class="farmer-avatar" id="homeFarmerAvatar">
+            <div class="avatar-check-badge"><i class="fa-solid fa-check"></i></div>
+          </div>
+          <div class="farmer-info" style="flex:1;">
+            <h2 id="homeFarmerName" style="margin-bottom:8px;">Namaste, Arsh</h2>
+            <div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap;">
+              <div class="status-chip" title="Location" style="cursor:pointer;" onclick="openLocationPickerModal()" aria-label="Select Farm Location">
+                <i class="fa-solid fa-location-dot" style="color:var(--primary-mint);"></i>
+                <span id="homeFarmerLocation" data-i18n="loadingLocation">Loading location...</span>
+              </div>
+              <div class="status-chip" title="Live Weather" style="cursor:pointer;" onclick="openWeatherDetailModal()" aria-label="View Weather">
+                <i class="fa-solid fa-sun" style="color:#d97706;"></i>
+                <span id="homeFarmerWeather">28°C</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Farm Health Summary Card -->
+        <div class="glass-card" style="margin-bottom:14px;" id="farmHealthSummaryCard">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+            <h3 style="font-size:1rem; font-weight:800; color:var(--text-main);">
+              <i class="fa-solid fa-heart-pulse" style="color:var(--primary-mint);"></i> <span data-i18n="farmHealthHeader">Farm Health</span>
+            </h3>
+            <span class="badge badge-success" id="farmHealthBadge" data-i18n="good">Good</span>
+          </div>
+          <div id="farmHealthContent">
+            <!-- Content will be dynamically populated -->
+          </div>
+        </div>
+
+        <!-- ── DAILY TASKS SECTION (Shifted from Planner directly below Farmer Dashboard) ── -->
+        <div class="glass-card" style="margin-bottom:14px;" id="homeDailyTasksSection">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+            <h3 style="font-size:1rem; font-weight:800; color:var(--text-main); display:flex; align-items:center; gap:8px;">
+              <i class="fa-solid fa-list-check" style="color:var(--primary-mint);"></i>
+              <span data-i18n="dailyTasksHeader">Daily Tasks</span>
+            </h3>
+            <span class="badge badge-success" id="homeDailyTasksBadge" data-i18n="today">Today</span>
+          </div>
+          
+          <!-- Today's Tasks List Container -->
+          <div id="homeDailyTasksList"></div>
+
+          <!-- Legacy container preserved for backward compatibility -->
+          <div id="homeCriticalTaskContainer" style="display:none;"></div>
+
+          <!-- Open Full Planner Action -->
+          <button type="button" class="btn-secondary" style="width:100%; justify-content:center; padding:10px; font-size:0.8rem; margin-top:10px;" onclick="switchScreen('planner')">
+            <i class="fa-solid fa-calendar-days me-2"></i> <span data-i18n="navPlanner">Open Full Planner</span>
+          </button>
+        </div>
+
+        <!-- Crop Health Status Card -->
+        <div class="glass-card" style="margin-bottom:14px;" id="cropHealthStatusCard">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+            <h3 style="font-size:1rem; font-weight:800; color:var(--text-main);">
+              <i class="fa-solid fa-seedling" style="color:var(--primary-mint);"></i> <span data-i18n="navHealth">Crop Health</span>
+            </h3>
+            <button class="btn-secondary" style="padding:6px 12px; font-size:0.78rem;" onclick="switchScreen('cropHealth', 'scanner')">
+              <i class="fa-solid fa-camera me-1"></i> <span data-i18n="quickActionScan">Scan Now</span>
+            </button>
+          </div>
+          <div id="cropHealthContent">
+            <!-- Content will be dynamically populated -->
+          </div>
+        </div>
+
+        <!-- Water Status Card -->
+        <div class="glass-card" style="margin-bottom:14px;" id="waterStatusCard">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+            <h3 style="font-size:1rem; font-weight:800; color:var(--text-main);">
+              <i class="fa-solid fa-droplet" style="color:var(--primary-mint);"></i> <span data-i18n="tileWater">Water Status</span>
+            </h3>
+          </div>
+          <div id="waterStatusContent">
+            <!-- Content will be dynamically populated -->
+          </div>
+        </div>
+
+        <!-- Disease & Pest Risk Alert Card -->
+        <div class="glass-card" style="margin-bottom:14px; border:2px solid var(--card-border);" id="riskEngineHeroCard">
+          <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:10px;">
+            <h3 style="font-size:1rem; font-weight:800; color:var(--text-main);">
+              <i class="fa-solid fa-shield-halved" style="color:var(--badge-medium);"></i> <span data-i18n="heroRiskHeader">Disease & Pest Risk</span>
+            </h3>
+            <div id="riskLevelBadgeContainer">
+              <span class="risk-score-badge risk-level-high" id="riskLevelBadge">
+                <i class="fa-solid fa-triangle-exclamation"></i> <span id="riskLevelText" data-i18n="high">High Risk</span>
+              </span>
+            </div>
+          </div>
+
+          <!-- Partial Data Warning Banner -->
+          <div id="partialDataBanner" style="display:none; margin-bottom:10px;">
+            <span class="partial-data-badge">
+              <i class="fa-solid fa-triangle-exclamation"></i> <span id="partialDataText">Partial Data — missing inputs</span>
+            </span>
+          </div>
+
+          <!-- Progress / Score Meter Bar -->
+          <div style="background:var(--card-border); height:10px; border-radius:999px; overflow:hidden; margin-bottom:12px;">
+            <div id="riskMeterFill" style="height:100%; width:78%; background:linear-gradient(90deg, #16a34a 0%, #d97706 50%, #dc2626 100%); transition: width 0.4s ease;"></div>
+          </div>
+
+          <!-- Primary Threatened Issue -->
+          <div style="background:var(--header-bg); padding:12px 14px; border-radius:14px; margin-bottom:12px; border:1px solid var(--card-border);">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+              <div>
+                <span style="font-size:0.72rem; color:var(--text-muted); font-weight:700;" data-i18n="propThreat">Possible Threat</span>
+                <div style="font-size:0.92rem; font-weight:800; color:var(--text-main);" id="topThreatName">Wheat Yellow Rust (Stripe Rust)</div>
+              </div>
+              <span class="badge badge-danger" id="topThreatScore">88%</span>
+            </div>
+            <p style="font-size:0.78rem; color:var(--text-muted); margin-top:4px;" id="topThreatDesc">Favoured by cool (10-15°C), humid weather during tillering to heading.</p>
+          </div>
+
+          <!-- Why am I seeing this - Improved Farmer-Friendly Explanation -->
+          <div style="margin-bottom:16px;">
+            <div style="display:flex; align-items:center; gap:8px; margin-bottom:10px;">
+              <i class="fa-solid fa-circle-question" style="color:var(--primary-mint); font-size:1.1rem;"></i>
+              <h4 style="font-size:0.9rem; font-weight:800; color:var(--text-main);" data-i18n="heroWhyReason">Why am I seeing this risk?</h4>
+            </div>
+            <div id="riskReasonsExplanation" style="background:var(--light-mint-bg); padding:12px; border-radius:12px; margin-bottom:10px;">
+              <!-- Detailed farmer-friendly explanation will be populated here -->
+            </div>
+            <div style="display:flex; flex-wrap:wrap; gap:6px;" id="riskReasonChips">
+              <!-- Quick visual chips -->
+            </div>
+          </div>
+        </div>
+
+        <!-- IoT Sensors Card -->
+        <div class="glass-card" style="margin-bottom:14px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+            <h3 style="font-size:1rem; font-weight:800; color:var(--text-main);">
+              <i class="fa-solid fa-tower-broadcast" style="color:var(--primary-mint);"></i> <span data-i18n="iotSensorsTitle">Connected Sensors</span>
+            </h3>
+            <span class="badge badge-success" data-i18n="activeBadge">Active</span>
+          </div>
+
+          <div class="task-item">
+            <div style="display:flex; align-items:center; gap:8px; flex:1;">
+              <i class="fa-solid fa-temperature-arrow-down text-success"></i>
+              <span class="task-title" data-i18n="soilProbe">Soil moisture probe</span>
+            </div>
+            <span style="font-size:0.82rem; font-weight:800; color:var(--text-main);">98% Batt</span>
+          </div>
+          <div class="task-item" style="border:none;">
+            <div style="display:flex; align-items:center; gap:8px; flex:1;">
+              <i class="fa-solid fa-cloud-sun text-success"></i>
+              <span class="task-title" data-i18n="weatherStation">Weather station</span>
+            </div>
+            <span style="font-size:0.82rem; font-weight:800; color:var(--text-main);" data-i18n="online">Online</span>
+          </div>
+        </div>
+
+        
+
+      </section>
+
+      <!-- ================= 2. DIGITAL TWIN ================= -->
+      <section id="screen-digitalTwin" class="screen-view" style="display:none;">
+
+        <!-- Screen Header -->
+        <div class="dtwin-screen-header">
+          <div>
+            <h2 class="dtwin-screen-title">
+              <i class="fa-solid fa-microchip"></i> <span data-i18n="fieldsTitle">Fields &amp; Digital Twin</span>
+            </h2>
+            <p class="dtwin-screen-sub" data-i18n="fieldsSub">Live IoT telemetry &amp; 3D field model</p>
+          </div>
+          <span class="badge badge-success" style="align-self:flex-start; margin-top:4px;">
+            <i class="fa-solid fa-satellite-dish me-1"></i> Live
+          </span>
+        </div>
+
+        <!-- ══════════════════════════════════════════════════════════════
+             1. 3D FARM / FIELD VISUALIZATION (WITH IoT SENSOR BEACONS)
+             ══════════════════════════════════════════════════════════════ -->
+        <div class="dtwin-3d-field-card" id="dtwin3DFieldContainer">
+          <!-- Card Header / Status Overlay -->
+          <div class="dtwin-field-hud-top">
+            <div class="dtwin-field-hud-badge">
+              <span class="pulse-dot" style="background:#22c55e;"></span>
+              <span id="dtwinFieldCropBadge">Wheat · Plot A (North)</span>
+            </div>
+            <div class="dtwin-field-sensors-status">
+              <i class="fa-solid fa-tower-broadcast text-mint me-1"></i>
+              <span data-i18n="iotNodesActive">3 IoT Nodes Active</span>
+            </div>
+          </div>
+
+          <!-- Isometric 3D Field SVG Representation -->
+          <div class="dtwin-3d-viewport">
+            <svg class="dtwin-3d-svg" viewBox="0 0 760 440" preserveAspectRatio="xMidYMid meet" xmlns="http://www.w3.org/2000/svg">
+              <defs>
+                <!-- Soil and Vegetation Gradients -->
+                <linearGradient id="soilTopGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stop-color="#3d5a2d" />
+                  <stop offset="45%" stop-color="#2d4a20" />
+                  <stop offset="100%" stop-color="#243d1a" />
+                </linearGradient>
+                <linearGradient id="soilSideGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+                  <stop offset="0%" stop-color="#4a3525" />
+                  <stop offset="60%" stop-color="#382517" />
+                  <stop offset="100%" stop-color="#23150c" />
+                </linearGradient>
+                <linearGradient id="soilFrontGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                  <stop offset="0%" stop-color="#5a4230" />
+                  <stop offset="50%" stop-color="#443021" />
+                  <stop offset="100%" stop-color="#2c1e13" />
+                </linearGradient>
+                <linearGradient id="cropRowGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stop-color="#4ade80" />
+                  <stop offset="40%" stop-color="#22c55e" />
+                  <stop offset="100%" stop-color="#15803d" />
+                </linearGradient>
+                <linearGradient id="irrigationGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stop-color="#60a5fa" />
+                  <stop offset="100%" stop-color="#2563eb" />
+                </linearGradient>
+                <filter id="fieldShadow" x="-10%" y="-10%" width="120%" height="130%">
+                  <feDropShadow dx="0" dy="24" stdDeviation="16" flood-color="rgba(0,0,0,0.35)" />
+                </filter>
+              </defs>
+
+              <!-- 3D Ground Shadow -->
+              <polygon points="380,395 720,235 380,85 40,245" fill="rgba(0,0,0,0.22)" filter="url(#fieldShadow)" />
+
+              <!-- Soil Bed: Front-Left Depth Face -->
+              <polygon points="40,245 380,395 380,422 40,272" fill="url(#soilFrontGrad)" />
+
+              <!-- Soil Bed: Front-Right Depth Face -->
+              <polygon points="380,395 720,235 720,262 380,422" fill="url(#soilSideGrad)" />
+
+              <!-- Soil Strata / Moisture Horizon Lines -->
+              <path d="M 40,258 L 380,408 L 720,248" stroke="rgba(110,75,45,0.45)" stroke-width="2" fill="none" />
+              <path d="M 40,265 L 380,415 L 720,255" stroke="rgba(45,30,18,0.7)" stroke-width="2" fill="none" />
+
+              <!-- Elevated Farm Field Bed (Top Isometric Polygon) -->
+              <polygon points="380,75 720,225 380,375 40,225" fill="url(#soilTopGrad)" stroke="#4a7c36" stroke-width="2" />
+
+              <!-- Crop Rows Zone (Wheat / Crop Ridges) -->
+              <g class="crop-rows-group">
+                <path d="M 125,200 Q 240,255 340,300" stroke="#1b3014" stroke-width="7" fill="none" stroke-linecap="round" />
+                <path d="M 125,198 Q 240,253 340,298" stroke="url(#cropRowGrad)" stroke-width="4.5" fill="none" stroke-linecap="round" />
+
+                <path d="M 165,182 Q 280,237 380,282" stroke="#1b3014" stroke-width="7" fill="none" stroke-linecap="round" />
+                <path d="M 165,180 Q 280,235 380,280" stroke="url(#cropRowGrad)" stroke-width="4.5" fill="none" stroke-linecap="round" />
+
+                <path d="M 205,164 Q 320,219 420,264" stroke="#1b3014" stroke-width="7" fill="none" stroke-linecap="round" />
+                <path d="M 205,162 Q 320,217 420,262" stroke="url(#cropRowGrad)" stroke-width="4.5" fill="none" stroke-linecap="round" />
+
+                <path d="M 245,146 Q 360,201 460,246" stroke="#1b3014" stroke-width="7" fill="none" stroke-linecap="round" />
+                <path d="M 245,144 Q 360,199 460,244" stroke="url(#cropRowGrad)" stroke-width="4.5" fill="none" stroke-linecap="round" />
+
+                <path d="M 285,128 Q 400,183 500,228" stroke="#1b3014" stroke-width="7" fill="none" stroke-linecap="round" />
+                <path d="M 285,126 Q 400,181 500,226" stroke="url(#cropRowGrad)" stroke-width="4.5" fill="none" stroke-linecap="round" />
+
+                <path d="M 325,110 Q 440,165 540,210" stroke="#1b3014" stroke-width="7" fill="none" stroke-linecap="round" />
+                <path d="M 325,108 Q 440,163 540,208" stroke="url(#cropRowGrad)" stroke-width="4.5" fill="none" stroke-linecap="round" />
+
+                <path d="M 365,92 Q 480,147 580,192" stroke="#1b3014" stroke-width="7" fill="none" stroke-linecap="round" />
+                <path d="M 365,90 Q 480,145 580,190" stroke="url(#cropRowGrad)" stroke-width="4.5" fill="none" stroke-linecap="round" />
+              </g>
+
+              <!-- Main Drip Irrigation Pipeline traversing the field -->
+              <g class="irrigation-line-group">
+                <path d="M 200,310 L 590,140" stroke="#1e3a8a" stroke-width="4" stroke-dasharray="8 4" fill="none" />
+                <path d="M 200,310 L 590,140" stroke="url(#irrigationGrad)" stroke-width="2.5" fill="none" />
+                <!-- Water Emitter Drops -->
+                <circle cx="280" cy="275" r="2.5" fill="#93c5fd" />
+                <circle cx="360" cy="240" r="2.5" fill="#93c5fd" />
+                <circle cx="440" cy="205" r="2.5" fill="#93c5fd" />
+                <circle cx="520" cy="170" r="2.5" fill="#93c5fd" />
+              </g>
+
+              <!-- Boundary Fence Posts -->
+              <line x1="40" y1="225" x2="40" y2="210" stroke="#d97706" stroke-width="3" stroke-linecap="round" />
+              <line x1="380" y1="75" x2="380" y2="60" stroke="#d97706" stroke-width="3" stroke-linecap="round" />
+              <line x1="720" y1="225" x2="720" y2="210" stroke="#d97706" stroke-width="3" stroke-linecap="round" />
+              <line x1="380" y1="375" x2="380" y2="360" stroke="#d97706" stroke-width="3" stroke-linecap="round" />
+              <polygon points="36,210 44,210 40,205" fill="#f59e0b" />
+              <polygon points="716,210 724,210 720,205" fill="#f59e0b" />
+            </svg>
+
+            <!-- HTML-positioned Interactive Sensor Markers -->
+            <!-- Sensor 1: Soil Moisture & pH Probe (Positioned in Crop Root Zone) -->
+            <div class="dtwin-sensor-beacon beacon-soil active" id="beacon-soil" style="top: 66%; left: 34%;"
+                 onclick="selectFieldSensor('soil')"
+                 onkeydown="if(event.key==='Enter'||event.key===' ') selectFieldSensor('soil')"
+                 tabindex="0" role="button" aria-label="Soil Moisture Probe - 64% Optimal">
+              <div class="beacon-ripple ripple-green"></div>
+              <div class="beacon-pin pin-green">
+                <i class="fa-solid fa-droplet"></i>
+              </div>
+              <div class="beacon-tag">Soil Probe: 64%</div>
+            </div>
+
+            <!-- Sensor 2: Ambient Micro-Weather Station (Positioned at Boundary Mast) -->
+            <div class="dtwin-sensor-beacon beacon-weather" id="beacon-weather" style="top: 24%; left: 52%;"
+                 onclick="selectFieldSensor('weather')"
+                 onkeydown="if(event.key==='Enter'||event.key===' ') selectFieldSensor('weather')"
+                 tabindex="0" role="button" aria-label="Micro-Weather Station - 14°C, 86% Humidity">
+              <div class="beacon-ripple ripple-amber"></div>
+              <div class="beacon-pin pin-amber">
+                <i class="fa-solid fa-cloud-sun"></i>
+              </div>
+              <div class="beacon-tag">Weather Station: 14°C</div>
+            </div>
+
+            <!-- Sensor 3: Drip Irrigation Valve & Flow Controller (Positioned along pipeline) -->
+            <div class="dtwin-sensor-beacon beacon-irrigation" id="beacon-irrigation" style="top: 55%; left: 68%;"
+                 onclick="selectFieldSensor('irrigation')"
+                 onkeydown="if(event.key==='Enter'||event.key===' ') selectFieldSensor('irrigation')"
+                 tabindex="0" role="button" aria-label="Irrigation Flow Sensor - Drip Line Active">
+              <div class="beacon-ripple ripple-blue"></div>
+              <div class="beacon-pin pin-blue">
+                <i class="fa-solid fa-faucet-drip"></i>
+              </div>
+              <div class="beacon-tag">Irrigation: Drip Active</div>
+            </div>
+          </div>
+
+          <!-- Interactive Sensor Details Popover / Drawer -->
+          <div class="dtwin-sensor-drawer" id="dtwinSensorDetailsCard">
+            <div class="dtwin-sensor-drawer-header">
+              <div class="dtwin-sensor-drawer-title">
+                <div class="dtwin-sensor-icon-wrap" id="dtwinDrawerIconWrap">
+                  <i class="fa-solid fa-droplet text-mint" id="dtwinDrawerIcon"></i>
+                </div>
+                <div>
+                  <h4 class="dtwin-sensor-name" id="dtwinDrawerTitle">Soil Moisture &amp; pH Probe</h4>
+                  <p class="dtwin-sensor-meta" id="dtwinDrawerSub">Node #SM-01 · Zone A Root Depth 15cm</p>
+                </div>
+              </div>
+              <div style="display:flex; align-items:center; gap:8px;">
+                <span class="badge badge-success" id="dtwinDrawerStatus">Online · 98% Batt</span>
+                <button type="button" class="btn-icon-subtle" onclick="closeFieldSensorDrawer()" aria-label="Close sensor details">
+                  <i class="fa-solid fa-xmark"></i>
+                </button>
+              </div>
+            </div>
+            <!-- Live telemetry grid for this sensor -->
+            <div class="dtwin-sensor-grid" id="dtwinDrawerBody">
+              <!-- Dynamically populated with real telemetry -->
+            </div>
+          </div>
+
+          <!-- Bottom Visual Controls Hint Bar -->
+          <div class="dtwin-field-hud-bottom">
+            <div style="font-size:0.75rem; color:var(--text-muted); display:flex; align-items:center; justify-content:center; gap:6px;">
+              <i class="fa-solid fa-hand-pointer text-mint"></i>
+              <span data-i18n="tapSensorHint">Tap any pulsing IoT sensor marker to inspect live field telemetry</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- ══════════════════════════════════════════════════════════════
+             2. FOUR PRIMARY INFORMATION TILES (FARM, WATER, WEATHER, RISK)
+             ══════════════════════════════════════════════════════════════ -->
+        <div class="dtwin-primary-tiles-grid" id="dtwinPrimaryTilesGrid" style="margin-top:14px; margin-bottom:18px;">
+
+          <!-- TILE A: FARM DETAILS -->
+          <div class="dtwin-info-card" id="dtwinTileCard-farm">
+            <div class="dtwin-info-card-header">
+              <div class="dtwin-info-icon-box" style="background:rgba(34,197,94,0.12); color:#15803d;">
+                <i class="fa-solid fa-tractor"></i>
+              </div>
+              <span class="dtwin-info-card-title" data-i18n="tileFarmDetails">Farm Details</span>
+            </div>
+            <div class="dtwin-info-card-body">
+              <div class="dtwin-info-stat-hero" id="dtwinPrimaryArea">4.5 Acres</div>
+              <div class="dtwin-info-props-list">
+                <div class="dtwin-info-prop-row">
+                  <span class="dtwin-prop-name"><i class="fa-solid fa-seedling me-1 text-mint"></i> <span data-i18n="propCrop">Crop</span></span>
+                  <span class="dtwin-prop-val" id="dtwinPrimaryCrop">Wheat</span>
+                </div>
+                <div class="dtwin-info-prop-row">
+                  <span class="dtwin-prop-name"><i class="fa-solid fa-chart-line me-1 text-mint"></i> <span data-i18n="propStage">Stage</span></span>
+                  <span class="dtwin-prop-val" id="dtwinPrimaryStage">Tillering</span>
+                </div>
+                <div class="dtwin-info-prop-row">
+                  <span class="dtwin-prop-name"><i class="fa-solid fa-mountain-sun me-1 text-mint"></i> <span data-i18n="propSoil">Soil</span></span>
+                  <span class="dtwin-prop-val" id="dtwinPrimarySoil">Loam (Alluvial)</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- TILE B: WATER -->
+          <div class="dtwin-info-card" id="dtwinTileCard-water">
+            <div class="dtwin-info-card-header">
+              <div class="dtwin-info-icon-box" style="background:rgba(59,130,246,0.12); color:#1d4ed8;">
+                <i class="fa-solid fa-droplet"></i>
+              </div>
+              <span class="dtwin-info-card-title" data-i18n="tileWater">Water</span>
+            </div>
+            <div class="dtwin-info-card-body">
+              <div class="dtwin-info-stat-hero text-primary" id="dtwinPrimaryMoisture">64% <span class="stat-sub">Optimal</span></div>
+              <div class="dtwin-info-props-list">
+                <div class="dtwin-info-prop-row">
+                  <span class="dtwin-prop-name"><i class="fa-solid fa-faucet-drip me-1 text-primary"></i> <span data-i18n="propIrrigation">Irrigation</span></span>
+                  <span class="dtwin-prop-val" id="dtwinPrimaryIrrigation">Drip System</span>
+                </div>
+                <div class="dtwin-info-prop-row">
+                  <span class="dtwin-prop-name"><i class="fa-solid fa-glass-water-droplet me-1 text-primary"></i> <span data-i18n="propNeed">Need</span></span>
+                  <span class="dtwin-prop-val" id="dtwinPrimaryWaterNeed">3,200 L / Acre</span>
+                </div>
+                <div class="dtwin-info-prop-row">
+                  <span class="dtwin-prop-name"><i class="fa-solid fa-water me-1 text-primary"></i> <span data-i18n="propGround">Ground</span></span>
+                  <span class="dtwin-prop-val" id="dtwinPrimaryGroundwater">42 m depth</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- TILE C: WEATHER -->
+          <div class="dtwin-info-card" id="dtwinTileCard-weather">
+            <div class="dtwin-info-card-header">
+              <div class="dtwin-info-icon-box" style="background:rgba(245,158,11,0.12); color:#b45309;">
+                <i class="fa-solid fa-cloud-sun"></i>
+              </div>
+              <span class="dtwin-info-card-title" data-i18n="tileWeather">Weather</span>
+            </div>
+            <div class="dtwin-info-card-body">
+              <div class="dtwin-info-stat-hero text-amber" id="dtwinPrimaryTemp">14°C <span class="stat-sub" id="dtwinPrimaryCondition">Cool &amp; Dewy</span></div>
+              <div class="dtwin-info-props-list">
+                <div class="dtwin-info-prop-row">
+                  <span class="dtwin-prop-name"><i class="fa-solid fa-water me-1 text-amber"></i> <span data-i18n="propHumidity">Humidity</span></span>
+                  <span class="dtwin-prop-val" id="dtwinPrimaryHumidity">86%</span>
+                </div>
+                <div class="dtwin-info-prop-row">
+                  <span class="dtwin-prop-name"><i class="fa-solid fa-cloud-rain me-1 text-amber"></i> <span data-i18n="propRainfall">Rainfall</span></span>
+                  <span class="dtwin-prop-val" id="dtwinPrimaryRainfall">0.0 mm</span>
+                </div>
+                <div class="dtwin-info-prop-row">
+                  <span class="dtwin-prop-name"><i class="fa-solid fa-wind me-1 text-amber"></i> <span data-i18n="propWind">Wind</span></span>
+                  <span class="dtwin-prop-val" id="dtwinPrimaryWind">6 km/h NNE</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- TILE D: FARM RISK -->
+          <div class="dtwin-info-card" id="dtwinTileCard-risk">
+            <div class="dtwin-info-card-header">
+              <div class="dtwin-info-icon-box" style="background:rgba(239,68,68,0.12); color:#b91c1c;">
+                <i class="fa-solid fa-shield-halved"></i>
+              </div>
+              <span class="dtwin-info-card-title" data-i18n="tileFarmRisk">Farm Risk</span>
+            </div>
+            <div class="dtwin-info-card-body">
+              <div class="dtwin-info-stat-hero text-danger" id="dtwinPrimaryRiskScore">78<span class="stat-sub">/100 (High)</span></div>
+              <div class="dtwin-info-props-list">
+                <div class="dtwin-info-prop-row">
+                  <span class="dtwin-prop-name"><i class="fa-solid fa-triangle-exclamation me-1 text-danger"></i> <span data-i18n="propThreat">Threat</span></span>
+                  <span class="dtwin-prop-val" id="dtwinPrimaryThreat">Wheat Disease</span>
+                </div>
+                <div class="dtwin-info-prop-row">
+                  <span class="dtwin-prop-name"><i class="fa-solid fa-circle-nodes me-1 text-danger"></i> <span data-i18n="propOutbreaks">Outbreaks</span></span>
+                  <span class="dtwin-prop-val" id="dtwinPrimaryOutbreaks">3 within 25km</span>
+                </div>
+                <div class="dtwin-info-prop-row">
+                  <span class="dtwin-prop-name"><i class="fa-solid fa-virus me-1 text-danger"></i> <span data-i18n="propTopIssue">Top Issue</span></span>
+                  <span class="dtwin-prop-val" id="dtwinPrimaryTopIssue">Yellow Rust</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- Hidden form inputs & sub-view wrappers kept for JS / AppState compatibility -->
+        <div id="dtwin-params" class="sub-view" style="display:none;">
+          <input type="number" id="dtwinParamArea" value="4.5">
+          <input type="text" id="dtwinParamSoil" value="Loam (Alluvial)">
+          <input type="text" id="dtwinParamCrop" value="Wheat">
+          <input type="text" id="dtwinParamStage" value="Tillering">
+          <input type="text" id="dtwinParamIrrigation" value="Drip System (Line A)">
+        </div>
+        <div id="dtwin-soilDiag"    class="sub-view" style="display:none;"></div>
+        <div id="dtwin-waterIntel"  class="sub-view" style="display:none;"></div>
+        <div id="dtwin-analysis"    class="sub-view" style="display:none;"></div>
+        <div id="dtwin-farmRisk"    class="sub-view" style="display:none;"></div>
+        <div id="dtwin-actionPlan"  class="sub-view" style="display:none;"></div>
+
+      </section>
+
+      <!-- ================= 3. CROP HEALTH ================= -->
+      <section id="screen-cropHealth" class="screen-view" style="display:none;">
+
+        <!-- ── Segmented Navigation Controller (SHIFTED TO TOP) ── -->
+        <div class="ch-segmented-bar" role="tablist" style="margin-top:4px; margin-bottom:14px;">
+          <button class="ch-segment-btn active" id="chTabBtn-scanner" onclick="switchCropHealthTab('scanner')" role="tab" aria-selected="true">
+            <i class="fa-solid fa-camera"></i>
+            <span data-i18n="tabScanner">AI Scanner</span>
+          </button>
+          <button class="ch-segment-btn" id="chTabBtn-pest" onclick="switchCropHealthTab('pest')" role="tab" aria-selected="false">
+            <i class="fa-solid fa-bug"></i>
+            <span data-i18n="tabPest">Pests</span>
+          </button>
+          <button class="ch-segment-btn" id="chTabBtn-outbreak" onclick="switchCropHealthTab('outbreak')" role="tab" aria-selected="false">
+            <i class="fa-solid fa-map-location-dot"></i>
+            <span data-i18n="tabRadar">Radar</span>
+          </button>
+          <button class="ch-segment-btn" id="chTabBtn-history" onclick="switchCropHealthTab('history')" role="tab" aria-selected="false">
+            <i class="fa-solid fa-clock-rotate-left"></i>
+            <span data-i18n="tabRecords">Records</span>
+          </button>
+        </div>
+
+        <!-- ══════════════════════════════════════════════════════════
+             TAB 1: AI SCANNER STUDIO (#chSection-scanner) - SHIFTED UP
+             ══════════════════════════════════════════════════════════ -->
+        <div class="ch-section ch-tab-panel" id="chSection-scanner" style="display:block;">
+
+          <!-- Scanner Studio Glass Card -->
+          <div class="glass-card" style="margin-bottom:14px; position:relative;">
+            <!-- Hidden elements preserved for script compatibility -->
+            <span id="scannerAutoCropBadge" style="display:none;"></span>
+            <span id="mockEndpointStatusText" style="display:none;"></span>
+
+            <!-- High-Tech Cinematic Viewfinder HUD -->
+            <div class="ch-viewfinder-hud" id="scannerViewfinder">
+              <!-- Animated Reticle Corners -->
+              <div class="reticle-corner top-left"></div>
+              <div class="reticle-corner top-right"></div>
+              <div class="reticle-corner bottom-left"></div>
+              <div class="reticle-corner bottom-right"></div>
+
+              <!-- Animated Laser Scanning Line -->
+              <div class="scan-laser-line"></div>
+
+              <!-- Inner Target Frame -->
+              <div class="scan-target-frame scan-frame"></div>
+
+              <!-- Live Video Feed from Camera -->
+              <video id="scannerVideoFeed" autoplay playsinline muted style="display:none;" class="viewfinder-preview-img"></video>
+
+              <!-- Preview Image (Captured photo or uploaded file) -->
+              <img id="scanPreviewImage" class="viewfinder-preview-img" style="display:none;" alt="Scan Preview">
+
+              <!-- Floating Live Camera Quick Controls (Flip, Close) -->
+              <div id="cameraLiveControls" style="display:none; position:absolute; top:12px; right:12px; z-index:10; gap:8px;">
+                <button type="button" class="camera-floating-btn" onclick="switchCameraFacing()" title="Switch Camera (Front/Back)" aria-label="Switch Camera">
+                  <i class="fa-solid fa-camera-rotate"></i>
+                </button>
+                <button type="button" class="camera-floating-btn" onclick="stopScannerCamera()" title="Close Camera" aria-label="Close Camera">
+                  <i class="fa-solid fa-xmark"></i>
+                </button>
+              </div>
+
+              <!-- Placeholder & Guidance (Clean Camera Center - No text) -->
+              <div id="scanPlaceholderText" style="text-align:center; z-index:3; pointer-events:none;">
+                <div style="width:56px; height:56px; border-radius:50%; background:rgba(45,122,77,0.22); display:inline-flex; align-items:center; justify-content:center; border:1px solid rgba(45,122,77,0.4); box-shadow:0 0 16px rgba(45,122,77,0.25);">
+                  <i class="fa-solid fa-camera fa-xl" style="color:var(--primary-mint);"></i>
+                </div>
+              </div>
+
+              <!-- Loading Overlay -->
+              <div class="scanner-loading-overlay" id="scannerLoadingOverlay" style="display:none;">
+                <i class="fa-solid fa-circle-notch fa-spin fa-3x" style="color:var(--primary-mint); margin-bottom:12px;"></i>
+                <div style="font-size:0.92rem; font-weight:800; color:var(--text-main);">Analyzing Leaf Morphometry…</div>
+                <div style="font-size:0.76rem; color:var(--text-muted); margin-top:2px;">CNN visual extraction &rarr; LSTM sequence propagation</div>
+              </div>
+            </div>
+
+            <!-- Dynamic Camera Action Controls -->
+            <div id="scannerActionControls" style="margin-bottom:12px;">
+              <!-- State 1: Idle (Open Camera or Upload) -->
+              <div id="cameraIdleControls" style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+                <button type="button" id="btnStartCamera" class="btn-primary" style="justify-content:center; padding:12px;" onclick="startScannerCamera()">
+                  <i class="fa-solid fa-camera me-2"></i> <span data-i18n="takePhoto">Open Camera</span>
+                </button>
+                <label class="btn-secondary" style="cursor:pointer; justify-content:center; padding:12px;">
+                  <i class="fa-solid fa-arrow-up-from-bracket me-2"></i> <span data-i18n="uploadPhoto">Upload Photo</span>
+                  <input type="file" accept="image/*" style="display:none;" onchange="handleCropScanUpload(event)">
+                </label>
+              </div>
+
+              <!-- State 2: Live Camera Active (Shutter & Camera Controls) -->
+              <div id="cameraActiveControls" style="display:none; text-align:center; padding:6px 0 10px 0;">
+                <div style="display:flex; justify-content:center; align-items:center; gap:24px;">
+                  <button type="button" class="btn-secondary btn-icon-round" onclick="stopScannerCamera()" title="Close Camera" aria-label="Close Camera">
+                    <i class="fa-solid fa-xmark"></i>
+                  </button>
+                  <button type="button" id="btnShutterCapture" class="camera-shutter-btn" onclick="captureScannerPhoto()" title="Take Photo" aria-label="Take Photo">
+                    <span class="shutter-inner-ring"></span>
+                  </button>
+                  <button type="button" class="btn-secondary btn-icon-round" onclick="switchCameraFacing()" title="Switch Camera" aria-label="Switch Camera">
+                    <i class="fa-solid fa-camera-rotate"></i>
+                  </button>
+                </div>
+                <div style="font-size:0.72rem; color:var(--text-muted); margin-top:8px; font-weight:700;" data-i18n="viewfinderSubtitle">Tap circular button to snap leaf photo</div>
+              </div>
+
+              <!-- State 3: Photo Captured or Uploaded (Retake & Clear) -->
+              <div id="cameraCapturedControls" style="display:none; grid-template-columns:1fr 1fr; gap:10px;">
+                <button type="button" class="btn-secondary" style="justify-content:center; padding:12px;" onclick="startScannerCamera()">
+                  <i class="fa-solid fa-camera-rotate me-2"></i> <span data-i18n="retakePhoto">Retake Photo</span>
+                </button>
+                <button type="button" class="btn-secondary" style="justify-content:center; padding:12px;" onclick="clearScanPhoto()">
+                  <i class="fa-solid fa-trash-can me-2"></i> <span data-i18n="clearPhoto">Clear Photo</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Primary Action Button -->
+            <button type="button" id="btnRunDiagnostics" class="btn-primary" style="width:100%; justify-content:center; padding:14px; font-size:0.95rem; box-shadow:0 6px 18px rgba(45,122,77,0.3);" onclick="runCropScanDiagnostics()">
+              <i class="fa-solid fa-wand-magic-sparkles me-2"></i> <span data-i18n="analyzeCropPhoto">Analyse — Check for Disease</span>
+            </button>
+
+            <!-- Offline Fallbacks -->
+            <div id="cropModelUnavailableAlert" style="display:none; margin-top:10px;">
+              <div class="ch-offline-banner">
+                <i class="fa-solid fa-triangle-exclamation me-1"></i>
+                <span data-i18n="modelUnavailable"><span data-i18n="modelUnavailable">Analysis model is currently offline. Photo saved — expert will review.</span></span>
+              </div>
+            </div>
+
+            <div id="scanNoDiagnosisCard" style="display:none; margin-top:12px;">
+              <div class="ch-offline-banner">
+                <i class="fa-solid fa-circle-info me-1"></i>
+                No diagnosis available right now.
+                <button class="btn-secondary" style="margin-top:8px; width:100%; justify-content:center; font-size:0.78rem;" onclick="logUnverifiedReport()" data-i18n="logUnverified">
+                  Log as Unverified Report
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- ── Redesigned Diagnosis Result Card (Populated by real model) ── -->
+          <div class="glass-card ch-diagnosis-card" id="scanResultCard" style="display:none; margin-bottom:14px;">
+            <div class="ch-diag-header">
+              <div class="ch-diag-title">
+                <i class="fa-solid fa-microscope"></i> <span data-i18n="diagnosisResult">Vision AI Diagnosis</span>
+              </div>
+              <span class="ch-confidence-badge" id="scanResConfidence">94% Confidence</span>
+            </div>
+
+            <div class="ch-diag-grid">
+              <div class="ch-diag-tile">
+                <div class="ch-diag-tile-label" data-i18n="diagnosisResult">Diagnosed Condition</div>
+                <strong class="ch-diag-tile-val" id="scanResIssue">Yellow Rust (Stripe Rust)</strong>
+              </div>
+              <div class="ch-diag-tile">
+                <div class="ch-diag-tile-label" data-i18n="riskLevel">Severity Level</div>
+                <strong class="ch-diag-tile-val" style="color:var(--badge-medium);" id="scanResSeverity">Early Stage</strong>
+              </div>
+            </div>
+
+            <!-- Probability Breakdown Bars -->
+            <div class="ch-prob-section" id="scanResProbBars" style="display:none;"></div>
+
+            <!-- Spread Risk Section -->
+            <div style="background:var(--light-mint-bg); padding:12px 14px; border-radius:14px; border:1px solid var(--card-border); margin-bottom:14px;">
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px; flex-wrap:wrap; gap:6px;">
+                <span style="font-size:0.82rem; font-weight:800; color:var(--text-main);" data-i18n="spreadRiskTitle">Spread Risk Assessment</span>
+                <span class="risk-score-badge risk-level-moderate" id="scanResSpreadRisk">Moderate Spread Risk</span>
+              </div>
+              <div style="font-size:0.74rem; color:var(--text-muted); margin-bottom:8px;" data-i18n="spreadRiskSub">Model severity + live weather + nearby outbreak telemetry</div>
+              <div style="display:flex; flex-wrap:wrap; gap:5px;" id="scanResSpreadReasons"></div>
+            </div>
+
+            <!-- Action Buttons -->
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+              <button class="btn-secondary" style="font-size:0.8rem; padding:12px; justify-content:center;" onclick="openDifferentialDiagnosisModal()">
+                <i class="fa-solid fa-code-fork me-2"></i> <span data-i18n="compareDiseases">Compare Diseases</span>
+              </button>
+              <button class="btn-primary" style="font-size:0.8rem; padding:12px; justify-content:center;" onclick="openManagementAdvisoryModal()">
+                <i class="fa-solid fa-kit-medical me-2"></i> <span data-i18n="whatToDo">What to Do</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- ── Shifted Below Scanner: "Crop Health Intelligence" Whole Block ── -->
+          <div class="ch-screen-header" style="margin-top:20px;">
+            <div>
+              <div class="ch-screen-pill-status">
+                <span class="pulse-dot"></span> <span data-i18n="fieldIntelPill">Field Intelligence &amp; Risk</span>
+              </div>
+              <h2 class="ch-screen-title">
+                <i class="fa-solid fa-seedling"></i> <span data-i18n="cropHealthIntelTitle">Crop Health Intelligence</span>
+              </h2>
+              <p class="ch-screen-sub" data-i18n="cropHealthIntelSub">Real-Time Leaf Diagnostics &amp; Outbreak Surveillance</p>
+            </div>
+            <!-- Current risk badge — kept for JS sync -->
+            <span class="risk-score-badge risk-level-high" id="heroRiskBadge" style="align-self:flex-start; margin-top:4px;">
+              <i class="fa-solid fa-triangle-exclamation"></i> <span id="heroCropName">RICE</span>
+            </span>
+          </div>
+
+          <!-- ── Crop Vitality & Threat Index Card ── -->
+          <div class="ch-vitality-card" id="chVitalityCard" style="margin-bottom:14px;">
+            <div class="ch-vitality-top">
+              <div class="ch-vitality-gauge-wrap">
+                <svg viewBox="0 0 36 36" class="ch-circular-chart">
+                  <path class="ch-circle-bg" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"/>
+                  <path class="ch-circle" stroke-dasharray="88, 100" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"/>
+                </svg>
+                <div class="ch-vitality-score-num">88</div>
+              </div>
+              <div>
+                <div class="ch-vitality-info-title" data-i18n="cropVitalityTitle">Crop Vitality Score</div>
+                <div class="ch-vitality-info-val">
+                  <span data-i18n="healthyCanopy">Healthy Canopy</span>
+                  <span class="badge badge-success" style="font-size:0.68rem; padding:2px 8px;" data-i18n="activeStage">Active Stage</span>
+                </div>
+                <div class="ch-vitality-threat-box">
+                  <div class="ch-threat-headline" id="heroTopIssueName">Microclimate Threat: Low – Moderate</div>
+                  <div class="ch-threat-sub">
+                    <i class="fa-solid fa-cloud-sun-rain"></i> Correlated with field humidity &amp; temperature
+                  </div>
+                </div>
+              </div>
+            </div>
+            <!-- Preserved Risk Reason Chips -->
+            <div style="display:flex; flex-wrap:wrap; gap:5px; margin-top:10px;" id="cropHealthReasonChips"></div>
+          </div>
+
+        </div><!-- /#chSection-scanner -->
+
+        <!-- ══════════════════════════════════════════════════════════
+             TAB 2: PEST & VECTORS STUDIO (#chSection-pest)
+             ══════════════════════════════════════════════════════════ -->
+        <div class="ch-section ch-tab-panel" id="chSection-pest" style="display:none;">
+          
+          <div class="glass-card" style="margin-bottom:14px;">
+            <div style="font-size:0.82rem; font-weight:800; color:var(--text-main); margin-bottom:8px;">
+              <i class="fa-solid fa-bug text-warning me-1"></i> <span data-i18n="monitoredPestsTitle">Monitored Pest Threats</span>
+            </div>
+            <div style="font-size:0.76rem; color:var(--text-muted); margin-bottom:12px; line-height:1.5;">
+              <span data-i18n="monitoredPestsSub">Active detection models calibrated for dominant regional foliar pests and insect vectors.</span>
+            </div>
+
+            <!-- 4 Pest Targets Matrix -->
+            <div class="ch-pest-matrix">
+              <div class="ch-pest-item">
+                <div class="ch-pest-icon"><i class="fa-solid fa-mosquito"></i></div>
+                <div>
+                  <div class="ch-pest-name">Whitefly</div>
+                  <div class="ch-pest-status">Vector: Yellow Mosaic</div>
+                </div>
+              </div>
+              <div class="ch-pest-item">
+                <div class="ch-pest-icon"><i class="fa-solid fa-worm"></i></div>
+                <div>
+                  <div class="ch-pest-name">Pink Bollworm</div>
+                  <div class="ch-pest-status">Larval boring</div>
+                </div>
+              </div>
+              <div class="ch-pest-item">
+                <div class="ch-pest-icon"><i class="fa-solid fa-bugs"></i></div>
+                <div>
+                  <div class="ch-pest-name">Aphids</div>
+                  <div class="ch-pest-status">Sap-sucking colony</div>
+                </div>
+              </div>
+              <div class="ch-pest-item">
+                <div class="ch-pest-icon"><i class="fa-solid fa-locust"></i></div>
+                <div>
+                  <div class="ch-pest-name">Leafhopper</div>
+                  <div class="ch-pest-status">Vector: Tungro virus</div>
+                </div>
+              </div>
+            </div>
+
+            <button class="btn-primary" style="width:100%; justify-content:center; padding:12px; margin-bottom:10px;" onclick="runPestDiagnostics()">
+              <i class="fa-solid fa-microscope me-2"></i> <span data-i18n="detectPestInfestation">Detect Pest / Infestation</span>
+            </button>
+            <button class="btn-secondary" style="width:100%; justify-content:center; font-size:0.78rem;" onclick="toggleModelUnavailableState()">
+              <i class="fa-solid fa-toggle-on me-1"></i> <span data-i18n="toggleOfflineMode">Toggle Offline Mode (Test)</span>
+            </button>
+          </div>
+
+          <!-- Pest Result Card -->
+          <div class="glass-card" id="pestResultCard" style="display:none; margin-bottom:14px; border:2px solid var(--badge-medium); border-radius:18px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+              <h4 style="font-size:0.95rem; font-weight:800; color:var(--badge-medium);">
+                <i class="fa-solid fa-triangle-exclamation me-1"></i> Pest Found: Whitefly (Bemisia Tabaci)
+              </h4>
+              <span class="badge badge-warning">Moderate</span>
+            </div>
+            <div style="font-size:0.82rem; color:var(--text-main); line-height:1.6;">
+              <p style="margin-bottom:6px;"><strong>Leaves affected:</strong> 12% in Block A</p>
+              <p style="margin-bottom:6px;"><strong>Spray:</strong> Neem Oil 10,000 PPM @ 5 ml/L at sunset</p>
+              <p style="margin-bottom:0;"><strong>Prevention:</strong> Install yellow sticky traps (10 per acre)</p>
+            </div>
+            <button class="btn-primary" style="width:100%; justify-content:center; margin-top:12px; font-size:0.82rem;" onclick="openManagementAdvisoryModal()">
+              <i class="fa-solid fa-kit-medical me-1"></i> Full Management Plan
+            </button>
+          </div>
+
+        </div><!-- /#chSection-pest -->
+
+        <!-- ══════════════════════════════════════════════════════════
+             TAB 3: OUTBREAK RADAR (#chSection-outbreak)
+             ══════════════════════════════════════════════════════════ -->
+        <div class="ch-section ch-tab-panel" id="chSection-outbreak" style="display:none;">
+          <div class="glass-card ch-radar-card">
+            <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:12px; flex-wrap:wrap; gap:8px;">
+              <div>
+                <h4 style="font-size:0.95rem; font-weight:900; color:var(--badge-medium);">
+                  <i class="fa-solid fa-satellite-dish me-1"></i> <span data-i18n="communityRadarTitle">Community Outbreak Radar</span>
+                </h4>
+                <div style="font-size:0.75rem; color:var(--text-muted); margin-top:2px;" data-i18n="communityRadarSub">Crowdsourced farmer reports &amp; risk zones</div>
+              </div>
+              <button class="btn-primary" style="padding:6px 12px; font-size:0.75rem; background:var(--badge-medium); border:none;" onclick="openCommunityReportConsentModal()">
+                <i class="fa-solid fa-bullhorn me-1"></i> <span data-i18n="alertFarmersBtn">Alert Farmers</span>
+              </button>
+            </div>
+
+            <!-- Radius Filter Chips -->
+            <div class="outbreak-radius-chips">
+              <span class="radius-chip active" data-i18n="within10km">Within 10 km</span>
+              <span class="radius-chip" data-i18n="within25km">Within 25 km</span>
+              <span class="radius-chip" data-i18n="districtWide">District-wide</span>
+            </div>
+
+            <!-- Leaflet Map Container -->
+            <div id="outbreakMap" style="height:240px; border-radius:14px; margin-bottom:12px; border:1px solid var(--card-border);"></div>
+
+            <h5 style="font-size:0.82rem; font-weight:800; color:var(--text-main); margin-bottom:8px;" data-i18n="nearbyOutbreakReports">Nearby Outbreak Reports</h5>
+            <div id="communityOutbreakList"></div>
+          </div>
+        </div><!-- /#chSection-outbreak -->
+
+        <!-- ══════════════════════════════════════════════════════════
+             TAB 4: SCAN RECORDS & TIMELINE (#chSection-history)
+             ══════════════════════════════════════════════════════════ -->
+        <div class="ch-section ch-tab-panel" id="chSection-history" style="display:none;">
+          
+          <!-- Past Scan Records -->
+          <div class="glass-card" style="margin-bottom:14px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+              <h4 style="font-size:0.9rem; font-weight:900; color:var(--primary-mint);">
+                <i class="fa-solid fa-clock-rotate-left me-1"></i> <span data-i18n="pastScanRecords">Past Scan Records</span>
+              </h4>
+              <span class="badge badge-success" data-i18n="savedScansBadge">Saved Scans</span>
+            </div>
+            <div id="chealthScanHistoryList"></div>
+          </div>
+
+          <!-- Health Timeline -->
+          <div class="glass-card" style="margin-bottom:14px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+              <h4 style="font-size:0.9rem; font-weight:900; color:var(--primary-mint);">
+                <i class="fa-solid fa-heart-pulse me-1"></i> <span data-i18n="fieldHealthTimeline">Field Health Timeline</span>
+              </h4>
+              <span class="badge badge-success" data-i18n="activeLogBadge">Active Log</span>
+            </div>
+            <div id="chealthTimelineList"></div>
+          </div>
+
+          <!-- Follow-up Scheduler -->
+          <div class="glass-card" style="background:var(--header-bg); border-radius:16px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+              <div>
+                <h4 style="font-size:0.88rem; font-weight:800; color:var(--primary-mint);">
+                  <i class="fa-solid fa-calendar-plus me-1"></i> <span data-i18n="scheduleFollowupTitle">Schedule Follow-up Check</span>
+                </h4>
+                <p style="font-size:0.75rem; color:var(--text-muted); margin-top:2px;" data-i18n="scheduleFollowupSub">Automates a scouting reminder in your Daily Planner</p>
+              </div>
+              <button class="btn-primary" style="padding:8px 16px; font-size:0.78rem;" onclick="scheduleFollowupScan(5)">
+                <i class="fa-solid fa-plus me-1"></i> <span data-i18n="in5Days">In 5 Days</span>
+              </button>
+            </div>
+          </div>
+
+        </div><!-- /#chSection-history -->
+
+        <!-- Hidden Backward-Compatibility Elements & Aliases -->
+        <div style="display:none !important;" aria-hidden="true">
+          <button id="chTileScanner"></button>
+          <button id="chTilePest"></button>
+          <span id="chChevron-scanner"></span>
+          <span id="chChevron-pest"></span>
+          <div id="chSubBody-scanHistory"></div>
+          <span id="chSubChevron-scanHistory"></span>
+          <div id="chSubBody-healthHistory"></div>
+          <span id="chSubChevron-healthHistory"></span>
+          <div id="chealth-scanner" class="sub-view"></div>
+          <div id="chealth-pest" class="sub-view"></div>
+          <div id="chealth-scanHistory" class="sub-view"></div>
+          <div id="chealth-healthHistory" class="sub-view"></div>
+        </div>
+
+      </section>
+
+      <!-- ================= 4. PLANNER ================= -->
+      <section id="screen-planner" class="screen-view" style="display:none;">
+
+        <!-- Screen header -->
+        <div class="pl-screen-header">
+          <div>
+            <h2 class="pl-screen-title">
+              <i class="fa-solid fa-calendar-check"></i> <span data-i18n="plannerTitle">Planner</span>
+            </h2>
+            <p class="pl-screen-sub" data-i18n="plannerSub">Your farm schedule &amp; crop calendar</p>
+          </div>
+        </div>
+
+        <!-- ══════════════════════════════════════════
+             SMART CROP CALENDAR & GROWTH ROADMAP (REDESIGNED)
+             ══════════════════════════════════════════ -->
+        <div class="glass-card pl-calendar-card pl-cal-main-card" id="plannerCropCalendarCard">
+
+          <!-- Header: Title, Icon & Season Badge -->
+          <div class="pl-cal-header-row">
+            <div class="pl-cal-title-box">
+              <div class="pl-cal-badge-kicker">
+                <i class="fa-solid fa-calendar-check text-mint"></i> <span data-i18n="growthRoadmapKicker">CROP GROWTH ROADMAP</span>
+              </div>
+              <h3 class="pl-cal-heading" id="plCalCropName">Wheat</h3>
+              <p class="pl-cal-subtitle" data-i18n="growthRoadmapSub">Track growth stages, water needs, fertilizer timings &amp; harvest timeline</p>
+            </div>
+            <div class="pl-cal-season-box">
+              <span class="badge badge-success pl-cal-season-badge" id="plCalSeasonBadge">
+                <i class="fa-regular fa-calendar me-1"></i> Rabi Season 2026
+              </span>
+            </div>
+          </div>
+
+          <!-- Quick Crop Switcher Chips -->
+          <div class="pl-cal-crop-selector" role="tablist" aria-label="Select Crop for Calendar">
+            <button type="button" class="pl-crop-chip active" onclick="switchPlannerCrop('wheat', this)" id="cropChip-wheat">
+              <span>🌾</span> Wheat (गेहूं)
+            </button>
+            <button type="button" class="pl-crop-chip" onclick="switchPlannerCrop('cotton', this)" id="cropChip-cotton">
+              <span>🌿</span> BT Cotton (कपास)
+            </button>
+            <button type="button" class="pl-crop-chip" onclick="switchPlannerCrop('rice', this)" id="cropChip-rice">
+              <span>🍚</span> Paddy / Rice (धान)
+            </button>
+            <button type="button" class="pl-crop-chip" onclick="switchPlannerCrop('maize', this)" id="cropChip-maize">
+              <span>🌽</span> Maize (मक्का)
+            </button>
+          </div>
+
+          <!-- Current Stage Spotlight Card (Today in Your Field) -->
+          <div class="pl-cal-spotlight-card" id="plCalSpotlight">
+            <div class="pl-cal-spotlight-top">
+              <div class="pl-cal-stage-avatar" id="plSpotlightIconBox">
+                <i class="fa-solid fa-wheat-awn" id="plSpotlightIcon"></i>
+              </div>
+              <div style="flex:1;">
+                <div class="pl-cal-spotlight-tag">
+                  <span class="pl-cal-live-pill"><i class="fa-solid fa-circle-dot fa-fade me-1"></i> <span data-i18n="currentActiveStagePill">CURRENT ACTIVE STAGE</span></span>
+                </div>
+                <div class="pl-cal-spotlight-title" id="plSpotlightStageTitle">Stage 3: Tillering (कल्ले फूटना)</div>
+                <div class="pl-cal-spotlight-timing" id="plSpotlightDaysTiming">Days 36 – 60 • December – January</div>
+              </div>
+              <div class="pl-cal-day-counter">
+                <span class="pl-cal-day-num" id="plSpotlightDayNum">Day 45</span>
+                <span class="pl-cal-day-sub" id="plSpotlightDayTotal">of 150 Days</span>
+              </div>
+            </div>
+
+            <!-- Progress Bar with milestone ticks -->
+            <div class="pl-cal-progress-wrapper">
+              <div class="pl-cal-progress-labels">
+                <span data-i18n="sowingDay1">🌱 Sowing (Day 1)</span>
+                <span id="plCalProgressLabel" class="pl-cal-progress-percent">Day 45 (30% Season Complete)</span>
+                <span data-i18n="harvestDay150">🚜 Harvest (Day 150)</span>
+              </div>
+              <div class="pl-cal-progress-track">
+                <div class="pl-cal-progress-fill" id="plCalProgressBar" style="width:30%;"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Step-by-Step Interactive Growth Timeline (Horizontal Stepper) -->
+          <div class="pl-cal-stepper-header">
+            <span class="pl-cal-stepper-title"><i class="fa-solid fa-timeline text-mint me-1"></i> <span data-i18n="stageJourneyTitle">Stage Journey (Tap any stage to view field advisory)</span></span>
+          </div>
+          <div class="pl-month-strip pl-cal-timeline-strip" id="plCalMonthStrip">
+            <!-- JS renders interactive stage cards -->
+          </div>
+
+          <!-- Farmer Action Guidance Box for Selected/Active Stage -->
+          <div class="pl-cal-guidance-card" id="plCalGuidanceCard">
+            <div class="pl-cal-guidance-header">
+              <div class="pl-cal-guidance-title">
+                <i class="fa-solid fa-clipboard-check text-mint me-1"></i>
+                <span id="plGuidanceHeading">Tillering Stage Action Plan</span>
+              </div>
+              <span class="pl-cal-guidance-badge" id="plGuidanceStageBadge" data-i18n="optimalFieldAdvisory">Optimal Field Advisory</span>
+            </div>
+
+            <p class="pl-cal-guidance-summary" id="plGuidanceSummary">
+              Maximum shoot emergence and root anchorage. Critical window to supply nitrogen and maintain root zone moisture.
+            </p>
+
+            <div class="pl-cal-action-grid">
+              <div class="pl-cal-action-item action-water">
+                <div class="pl-cal-action-icon"><i class="fa-solid fa-droplet"></i></div>
+                <div class="pl-cal-action-content">
+                  <div class="pl-cal-action-label" data-i18n="actionWaterLabel">Irrigation &amp; Soil Water</div>
+                  <div class="pl-cal-action-text" id="plGuidanceWater">2nd irrigation cycle (maintain 65% moisture)</div>
+                </div>
+              </div>
+
+              <div class="pl-cal-action-item action-fert">
+                <div class="pl-cal-action-icon"><i class="fa-solid fa-flask"></i></div>
+                <div class="pl-cal-action-content">
+                  <div class="pl-cal-action-label" data-i18n="actionFertLabel">Fertilizer &amp; Nutrition</div>
+                  <div class="pl-cal-action-text" id="plGuidanceFert">Urea top-dress (45 kg/acre) with irrigation</div>
+                </div>
+              </div>
+
+              <div class="pl-cal-action-item action-pest">
+                <div class="pl-cal-action-icon"><i class="fa-solid fa-shield-virus"></i></div>
+                <div class="pl-cal-action-content">
+                  <div class="pl-cal-action-label" data-i18n="actionPestLabel">Pest &amp; Disease Shield</div>
+                  <div class="pl-cal-action-text" id="plGuidancePest">Vigilance for Yellow Rust (Puccinia striiformis)</div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Milestone Note / Alert -->
+            <div class="pl-cal-milestone-banner" id="plCalStageRow">
+              <i class="fa-solid fa-circle-info text-mint me-2"></i>
+              <span id="plGuidanceMilestone">Watch for Yellow Rust during Tillering–Heading stage (Dec–Feb). Maintain 65% soil moisture.</span>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- ══════════════════════════════════════════
+             7 PLANNER TILES
+             ══════════════════════════════════════════ -->
+        <div class="pl-tiles-grid">
+
+          <!-- 1. Today's Tasks -->
+          <button class="pl-tile" onclick="togglePlannerSection('todayTasks','today')" id="plTile-todayTasks" aria-expanded="false">
+            <div class="pl-tile-icon" style="background:#e8f5e9;"><i class="fa-solid fa-list-check" style="color:#2d7a4d;"></i></div>
+            <div class="pl-tile-label" data-i18n="todayTasksTab">Today's Tasks</div>
+            <div class="pl-tile-sub" data-i18n="todayTasksSub">Pending &amp; urgent actions</div>
+          </button>
+
+          <!-- 2. Upcoming Tasks -->
+          <button class="pl-tile" onclick="togglePlannerSection('upcomingTasks','upcoming')" id="plTile-upcomingTasks" aria-expanded="false">
+            <div class="pl-tile-icon" style="background:#e3f2fd;"><i class="fa-solid fa-clock" style="color:#1565c0;"></i></div>
+            <div class="pl-tile-label" data-i18n="upcomingTasksTab">Upcoming</div>
+            <div class="pl-tile-sub" data-i18n="upcomingTasksSub">Next 7-day schedule</div>
+          </button>
+
+          <!-- 3. Irrigation -->
+          <button class="pl-tile" onclick="togglePlannerSection('irrigationSched','irrigation')" id="plTile-irrigationSched" aria-expanded="false">
+            <div class="pl-tile-icon" style="background:#e3f2fd;"><i class="fa-solid fa-droplet" style="color:#1565c0;"></i></div>
+            <div class="pl-tile-label" data-i18n="irrigationSchedTab">Irrigation</div>
+            <div class="pl-tile-sub" data-i18n="irrigationSchedSub">Drip &amp; canal schedule</div>
+          </button>
+
+          <!-- 4. Fertilizer -->
+          <button class="pl-tile" onclick="togglePlannerSection('fertilizerSched','fertilizer')" id="plTile-fertilizerSched" aria-expanded="false">
+            <div class="pl-tile-icon" style="background:#fff8e1;"><i class="fa-solid fa-flask" style="color:#f57f17;"></i></div>
+            <div class="pl-tile-label" data-i18n="fertilizerSchedTab">Fertilizer</div>
+            <div class="pl-tile-sub" data-i18n="fertilizerSchedSub">Nutrition &amp; spray plan</div>
+          </button>
+
+          <!-- 5. Crop Protection -->
+          <button class="pl-tile" onclick="togglePlannerSection('protectionSched','protection')" id="plTile-protectionSched" aria-expanded="false">
+            <div class="pl-tile-icon" style="background:#fce4ec;"><i class="fa-solid fa-shield-halved" style="color:#c62828;"></i></div>
+            <div class="pl-tile-label" data-i18n="pestDetection">Crop Protection</div>
+            <div class="pl-tile-sub" data-i18n="protectionSchedSub">Disease &amp; pest control tasks</div>
+          </button>
+
+          <!-- 6. Crop Lifecycle -->
+          <button class="pl-tile" onclick="togglePlannerSection('cropLifecycle',null)" id="plTile-cropLifecycle" aria-expanded="false">
+            <div class="pl-tile-icon" style="background:#e8f5e9;"><i class="fa-solid fa-seedling" style="color:#2d7a4d;"></i></div>
+            <div class="pl-tile-label" data-i18n="cropLifecycleTab">Crop Lifecycle</div>
+            <div class="pl-tile-sub" data-i18n="cropLifecycleSub">Stages &amp; growth progress</div>
+          </button>
+
+          <!-- 7. Reminders -->
+          <button class="pl-tile" onclick="togglePlannerSection('reminders',null)" id="plTile-reminders" aria-expanded="false">
+            <div class="pl-tile-icon" style="background:#f3e5f5;"><i class="fa-solid fa-bell" style="color:#6a1b9a;"></i></div>
+            <div class="pl-tile-label" data-i18n="remindersTab">Reminders</div>
+            <div class="pl-tile-sub" data-i18n="remindersSub">Alerts &amp; notifications</div>
+          </button>
+
+        </div><!-- /.pl-tiles-grid -->
+
+        <!-- ══════════════════════════════════════════
+             SECTION PANELS (one shown at a time)
+             ══════════════════════════════════════════ -->
+
+        <!-- Today's Tasks -->
+        <div id="planner-todayTasks" class="sub-view pl-section-panel" style="display:none;">
+          <div class="glass-card" style="margin-bottom:14px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+              <h4 style="font-size:0.92rem; font-weight:800; color:var(--primary-mint);"><i class="fa-solid fa-list-check me-1"></i> <span data-i18n="todayTasksTab">Today's Tasks</span></h4>
+              <span class="badge badge-success">Live</span>
+            </div>
+            <div id="plannerTaskList"></div>
+          </div>
+          <!-- Disease tasks always shown here too -->
+          <div class="glass-card" style="margin-bottom:14px;">
+            <h4 style="font-size:0.92rem; font-weight:800; color:#dc2626; margin-bottom:10px;">
+              <i class="fa-solid fa-shield-halved me-1"></i> <span data-i18n="diseaseControlTitle">Disease Control Tasks</span>
+            </h4>
+            <div id="plannerDiseaseTaskList"></div>
+          </div>
+        </div>
+
+        <!-- Upcoming Tasks -->
+        <div id="planner-upcomingTasks" class="sub-view pl-section-panel" style="display:none;">
+          <div class="glass-card" style="margin-bottom:12px;">
+            <h4 style="font-size:0.92rem; font-weight:800; margin-bottom:10px; color:var(--primary-mint);"><i class="fa-solid fa-clock me-1"></i> <span data-i18n="upcoming7DayTasks">Upcoming 7-Day Tasks</span></h4>
+            <div class="task-item" style="margin-bottom:10px;">
+              <div style="font-size:1.1rem; margin-right:10px;">🌱</div>
+              <div style="flex:1;">
+                <div class="task-title">Apply Urea Top Dressing</div>
+                <div class="task-meta">Tomorrow @ 8:00 AM • 45 kg / acre</div>
+              </div>
+              <span class="badge badge-medium">Fertilizer</span>
+            </div>
+            <div class="task-item" style="margin-bottom:10px;">
+              <div style="font-size:1.1rem; margin-right:10px;">🌊</div>
+              <div style="flex:1;">
+                <div class="task-title">Canal Water Allocation Rotation</div>
+                <div class="task-meta">In 2 days @ 6:00 AM • Turn #4</div>
+              </div>
+              <span class="badge badge-success">Irrigation</span>
+            </div>
+            <div class="task-item">
+              <div style="font-size:1.1rem; margin-right:10px;">🛡️</div>
+              <div style="flex:1;">
+                <div class="task-title">Neem Oil Spray (3 ml/L) Safeguard</div>
+                <div class="task-meta">In 4 days @ 5:00 PM • Preventive barrier</div>
+              </div>
+              <span class="badge badge-warning">Bio-Pesticide</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Irrigation Schedule -->
+        <div id="planner-irrigationSched" class="sub-view pl-section-panel" style="display:none;">
+          <div class="glass-card" style="margin-bottom:12px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+              <h4 style="font-size:0.92rem; font-weight:800; color:var(--primary-mint);"><i class="fa-solid fa-droplet me-1"></i> <span data-i18n="irrigationSchedTitle">Irrigation Schedule</span></h4>
+              <span class="badge badge-success">Sensor Linked</span>
+            </div>
+            <div style="font-size:0.78rem; color:var(--text-muted); margin-bottom:12px;">
+              Evapotranspiration: <strong>3.8 mm/day</strong> &nbsp;·&nbsp; Soil Moisture: <strong>68% (Optimal)</strong>
+            </div>
+            <div class="task-item" style="margin-bottom:8px;">
+              <div style="font-size:1.2rem; margin-right:10px;">💧</div>
+              <div style="flex:1;">
+                <div class="task-title">Drip Line 1 — North Field</div>
+                <div class="task-meta">Today @ 5:30 PM • 45 min (3,200 L)</div>
+              </div>
+              <span class="badge badge-success">Scheduled</span>
+            </div>
+            <div class="task-item">
+              <div style="font-size:1.2rem; margin-right:10px;">💧</div>
+              <div style="flex:1;">
+                <div class="task-title">Drip Line 2 — South Field</div>
+                <div class="task-meta">Tomorrow @ 6:00 AM • 40 min (2,800 L)</div>
+              </div>
+              <span class="badge badge-medium">Queued</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Fertilizer Schedule -->
+        <div id="planner-fertilizerSched" class="sub-view pl-section-panel" style="display:none;">
+          <div class="glass-card" style="margin-bottom:12px;">
+            <h4 style="font-size:0.92rem; font-weight:800; margin-bottom:10px; color:var(--primary-mint);"><i class="fa-solid fa-flask me-1"></i> <span data-i18n="fertNutrientPlanTitle">Fertilizer &amp; Nutrient Plan</span></h4>
+            <div class="task-item" style="margin-bottom:8px;">
+              <div style="flex:1;">
+                <div class="task-title">Basal Application (DAP + MOP)</div>
+                <div class="task-meta">Completed at sowing • 50 kg DAP + 25 kg MOP</div>
+              </div>
+              <span class="badge badge-success">Done</span>
+            </div>
+            <div class="task-item" style="margin-bottom:8px;">
+              <div style="flex:1;">
+                <div class="task-title">Nitrogen Top Dressing — Urea</div>
+                <div class="task-meta">Completed at Day 35 • 45 kg / acre</div>
+              </div>
+              <span class="badge badge-success">Done</span>
+            </div>
+            <div class="task-item" style="margin-bottom:8px;">
+              <div style="flex:1;">
+                <div class="task-title">Foliar Spray: Potassium Nitrate (13-0-45)</div>
+                <div class="task-meta">Due soon @ 8:00 AM • 2.5 kg / acre</div>
+              </div>
+              <span class="badge badge-warning">Action Needed</span>
+            </div>
+            <div class="task-item">
+              <div style="flex:1;">
+                <div class="task-title">Micronutrient Spray (Zinc + Boron)</div>
+                <div class="task-meta">Scheduled @ 7:30 AM • 500 g / acre</div>
+              </div>
+              <span class="badge badge-medium">Scheduled</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Crop Protection -->
+        <div id="planner-protectionSched" class="sub-view pl-section-panel" style="display:none;">
+          <div class="glass-card" style="margin-bottom:12px;">
+            <h4 style="font-size:0.92rem; font-weight:800; margin-bottom:10px; color:#dc2626;">
+              <i class="fa-solid fa-shield-halved me-1"></i> <span data-i18n="cropProtectionTasksTitle">Crop Protection Tasks</span>
+            </h4>
+            <div id="plannerProtectionList"></div>
+          </div>
+        </div>
+
+        <!-- Crop Lifecycle -->
+        <div id="planner-cropLifecycle" class="sub-view pl-section-panel" style="display:none;">
+          <div class="glass-card" style="margin-bottom:12px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+              <h4 style="font-size:0.92rem; font-weight:800; color:var(--primary-mint);">
+                <i class="fa-solid fa-seedling me-1"></i> <span data-i18n="cropLifecycleProgressTitle">Crop Lifecycle Progress</span>
+              </h4>
+              <span class="badge badge-success" id="plLifecycleDayBadge">Day —</span>
+            </div>
+            <div style="font-size:0.78rem; color:var(--text-muted); margin-bottom:10px;">
+              Current Stage: <strong id="plLifecycleStage">—</strong>
+            </div>
+            <div style="display:flex; justify-content:space-between; font-size:0.72rem; font-weight:700; color:var(--text-muted); margin-bottom:4px;">
+              <span>Sowing</span>
+              <span id="plLifecycleMidLabel">—</span>
+              <span>Harvest</span>
+            </div>
+            <div style="background:var(--card-border); height:8px; border-radius:999px; overflow:hidden; margin-bottom:12px;">
+              <div id="plLifecycleBar" style="height:100%; width:0%; background:linear-gradient(90deg,var(--primary-mint),#4caf50); border-radius:999px; transition:width 0.4s;"></div>
+            </div>
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;" id="plLifecycleStats">
+              <!-- JS populates -->
+            </div>
+          </div>
+        </div>
+
+        <!-- Reminders -->
+        <div id="planner-reminders" class="sub-view pl-section-panel" style="display:none;">
+          <!-- Notification toggle -->
+          <div class="glass-card" style="margin-bottom:12px; background:var(--header-bg);">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+              <div>
+                <h4 style="font-size:0.92rem; font-weight:800; color:var(--primary-mint);">
+                  <i class="fa-solid fa-bell me-1"></i> <span data-i18n="desktopRemindersTitle">Desktop Notification Reminders</span>
+                </h4>
+                <p style="font-size:0.76rem; color:var(--text-muted);" data-i18n="desktopRemindersSub">Permission requested only when switched on</p>
+              </div>
+              <input type="checkbox" style="width:22px; height:22px; accent-color:var(--primary-mint); cursor:pointer;" onchange="toggleBrowserNotificationReminders(this)">
+            </div>
+          </div>
+          <div class="glass-card" style="margin-bottom:12px;">
+            <h4 style="font-size:0.92rem; font-weight:800; margin-bottom:10px; color:var(--primary-mint);">
+              <i class="fa-solid fa-bell me-1"></i> <span data-i18n="activeRemindersTitle">Active Reminders</span>
+            </h4>
+            <div class="task-item" style="margin-bottom:8px;">
+              <div style="font-size:1.1rem; margin-right:10px;">🌤️</div>
+              <div style="flex:1;">
+                <div class="task-title">Rain Forecast Alert</div>
+                <div class="task-meta">Alert when rain probability &gt; 60% before spray</div>
+              </div>
+              <span class="badge badge-success">Active</span>
+            </div>
+            <div class="task-item" style="margin-bottom:8px;">
+              <div style="font-size:1.1rem; margin-right:10px;">📈</div>
+              <div style="flex:1;">
+                <div class="task-title">APMC Mandi Rate Tracker</div>
+                <div class="task-meta">Daily price notification @ 12:00 PM</div>
+              </div>
+              <span class="badge badge-success">Active</span>
+            </div>
+            <div class="task-item">
+              <div style="font-size:1.1rem; margin-right:10px;">🛡️</div>
+              <div style="flex:1;">
+                <div class="task-title">Whitefly Scouting Reminder</div>
+                <div class="task-meta">Daily field-edge check @ 6:00 PM</div>
+              </div>
+              <span class="badge badge-success">Active</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Hidden legacy sub-view stubs so switchSubTab() doesn't break -->
+        <div id="planner-diseaseTasks"  class="sub-view" style="display:none;"></div>
+        <div id="planner-cropCalendar"  class="sub-view" style="display:none;"></div>
+
+      </section>
+
+      <!-- ================= 5. FARM RESOURCES (Weather) ================= -->
+      <!-- ================= 5. FARM RESOURCES ================= -->
+      <section id="screen-resources" class="screen-view" style="display:none;">
+
+        <!-- Screen header -->
+        <div class="res-screen-header">
+          <div>
+            <h2 class="res-screen-title">
+              <i class="fa-solid fa-map-location-dot"></i> <span data-i18n="farmResourcesTitle">Farm Resources</span>
+            </h2>
+            <p class="res-screen-sub" data-i18n="farmResourcesSub">Nearby agricultural services &amp; markets</p>
+          </div>
+          <button class="btn-secondary res-change-btn" onclick="openLocationPickerModal()">
+            <i class="fa-solid fa-pen me-1"></i> <span data-i18n="changeBtn">Change</span>
+          </button>
+        </div>
+
+        <!-- Live location card -->
+        <div class="glass-card res-location-card" id="resLocationCard">
+          <div class="res-location-row">
+            <div class="res-location-icon">
+              <i class="fa-solid fa-location-crosshairs"></i>
+            </div>
+            <div class="res-location-info">
+              <div class="res-location-label">
+                <span data-i18n="yourFarmLocTitle">Your Farm Location</span>
+                <span class="res-live-pill"><span class="res-pulse-dot"></span> <span data-i18n="liveGpsPill">LIVE GPS</span></span>
+              </div>
+              <div class="res-location-value" id="resLocationText">Ludhiana, Punjab</div>
+              <div class="res-location-coords" id="resLocationCoords">
+                <i class="fa-solid fa-compass me-1"></i>30.9010° N, 75.8573° E
+              </div>
+            </div>
+            <button class="res-gps-btn" onclick="useCurrentGpsLocation()" title="Sync Current GPS Coordinates" aria-label="Sync GPS">
+              <i class="fa-solid fa-satellite-dish"></i>
+              <span>GPS</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Interactive Leaflet map -->
+        <div class="res-map-wrapper">
+          <div class="res-map-banner">
+            <div class="res-map-banner-title">
+              <span class="res-map-radar-pulse"></span>
+              <span data-i18n="radar200kmTitle">200 km Agri Resource Radar</span>
+            </div>
+            <span class="res-map-banner-hint"><i class="fa-solid fa-hand-pointer me-1"></i><span data-i18n="tapPinsHint">Tap pins</span></span>
+          </div>
+          <div id="resourceMap"></div>
+        </div>
+
+        <!-- Category filter chips -->
+        <div class="res-category-scroll" id="resourceCategoryRow">
+          <button class="res-cat-chip active" onclick="filterResourceCategory('all', this)">
+            <i class="fa-solid fa-border-all"></i> <span data-i18n="catAll">All</span>
+          </button>
+          <button class="res-cat-chip res-cat-kvk" onclick="filterResourceCategory('kvk', this)">
+            <i class="fa-solid fa-user-doctor"></i> <span data-i18n="catKvk">KVK Expert</span>
+          </button>
+          <button class="res-cat-chip" onclick="filterResourceCategory('apmc', this)">
+            <i class="fa-solid fa-store"></i> <span data-i18n="resApmc">APMC Markets</span>
+          </button>
+          <button class="res-cat-chip" onclick="filterResourceCategory('machinery', this)">
+            <i class="fa-solid fa-tractor"></i> <span data-i18n="catMachinery">Machinery</span>
+          </button>
+          <button class="res-cat-chip" onclick="filterResourceCategory('coldStorage', this)">
+            <i class="fa-solid fa-snowflake"></i> <span data-i18n="resColdStorage">Cold Storage</span>
+          </button>
+          <button class="res-cat-chip" onclick="filterResourceCategory('transport', this)">
+            <i class="fa-solid fa-truck"></i> <span data-i18n="catTransport">Transport</span>
+          </button>
+          <button class="res-cat-chip" onclick="filterResourceCategory('services', this)">
+            <i class="fa-solid fa-flask"></i> <span data-i18n="catServices">Agri Services</span>
+          </button>
+          <button class="res-cat-chip" onclick="filterResourceCategory('seeds', this)">
+            <i class="fa-solid fa-seedling"></i> <span data-i18n="catSeeds">Seeds</span>
+          </button>
+        </div>
+
+        <!-- APMC price snapshot -->
+        <div class="glass-card res-mandi-card">
+          <div class="res-mandi-header">
+            <h4 class="res-mandi-title">
+              <i class="fa-solid fa-chart-line me-1"></i> <span data-i18n="apmcMandiTitle">APMC Mandi Prices</span>
+            </h4>
+            <span class="res-mandi-sub" data-i18n="apmcMandiSub">Live Regional Rates</span>
+          </div>
+          <div id="apmcPriceContainer"></div>
+        </div>
+
+        <!-- Resource cards list -->
+        <div class="res-cards-header">
+          <h4 class="res-cards-title" data-i18n="nearbyCentersTitle">Nearby Verified Centers</h4>
+          <span class="res-cards-count" id="resourceCountBadge" data-i18n="allCentersBadge">All Centers</span>
+        </div>
+        <div id="resourceCardsList"></div>
+
+        <!-- Resource detail modal (preserved) -->
+        <div class="overlay-modal" id="resourceDetailModal">
+          <div class="modal-sheet">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+              <h3 style="font-size:1.1rem; font-weight:800;" id="resDetailName" data-i18n="resourceDetailTitle">Resource Detail</h3>
+              <button class="icon-btn" onclick="closeModal('resourceDetailModal')"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div style="font-size:0.82rem; color:var(--text-main); margin-bottom:16px;">
+              <p style="margin-bottom:4px;"><strong data-i18n="categoryLabel">Category:</strong> <span id="resDetailCat">—</span></p>
+              <p style="margin-bottom:4px;"><strong data-i18n="distanceLabel">Distance:</strong> <span id="resDetailDist">—</span></p>
+              <p style="margin-bottom:4px;"><strong data-i18n="addressLabel">Address:</strong> <span id="resDetailAddr">—</span></p>
+            </div>
+            <div style="display:flex; gap:10px;">
+              <a href="#" id="resDetailCall" class="btn-primary" style="text-decoration:none; flex:1; justify-content:center;">
+                <i class="fa-solid fa-phone me-1"></i> Call
+              </a>
+              <button class="btn-secondary" id="resDetailDir" style="flex:1; justify-content:center;" onclick="alert('Opening Google Maps...')">
+                <i class="fa-solid fa-diamond-turn-right me-1"></i> Directions
+              </button>
+            </div>
+          </div>
+        </div>
+
+      </section>
+
+      <!-- ================= 5. SETTINGS TAB SCREEN (Dedicated Mobile Settings & Profile Hub) ================= -->
+      <section id="screen-settings" class="screen-view" style="display:none;">
+        <div class="section-header" style="display:flex; align-items:center; gap:12px;">
+          <button class="icon-btn" onclick="switchScreen('profile')" aria-label="Back to Profile" style="background:rgba(0,0,0,0.04); border:none; width:34px; height:34px; border-radius:50%; display:flex; align-items:center; justify-content:center; cursor:pointer;">
+            <i class="fa-solid fa-arrow-left" style="font-size:1.05rem; color:var(--text-main);"></i>
+          </button>
+          <h3 class="section-title" style="margin:0;"><i class="fa-solid fa-gear" style="color:var(--primary-mint);"></i> <span data-i18n="navSettings">Settings</span></h3>
+        </div>
+
+        <!-- Section Title: Account / Profile -->
+        <div class="section-header" style="margin-top:14px; margin-bottom:10px;">
+          <h3 class="section-title"><i class="fa-solid fa-user-gear" style="color:var(--primary-mint);"></i> <span data-i18n="accountProfileHeader">Account / Profile</span></h3>
+        </div>
+
+        <!-- 1. Account Hero Card -->
+        <div class="farmer-hero-card" style="margin-bottom:12px;">
+          <div class="farmer-avatar-wrapper">
+            <img src="https://images.unsplash.com/photo-1595273670150-bd0c3c392e46?auto=format&fit=crop&w=200&q=80" alt="Arsh" class="farmer-avatar" id="settingsHeroAvatar">
+            <div class="avatar-check-badge"><i class="fa-solid fa-check"></i></div>
+          </div>
+          <div class="farmer-info" style="flex:1;">
+            <h2 id="settingsFarmerName">Arsh</h2>
+            <p id="settingsFarmerId" data-i18n="farmerId">ID: #AG-88291</p>
+            <div class="verified-pill" data-i18n="verifiedExpert">
+              <i class="fa-solid fa-certificate"></i> Verified Expert Farmer
+            </div>
+          </div>
+        </div>
+
+        <!-- 2. Profile Photo Management Card -->
+        <div class="glass-card" style="margin-bottom:14px;" id="settingsProfilePhotoCard">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+            <div style="display:flex; align-items:center; gap:12px;">
+              <div class="icon-circle-badge">
+                <i class="fa-solid fa-camera"></i>
+              </div>
+              <div>
+                <h4 style="font-size:0.95rem; font-weight:800; margin-bottom:2px;" data-i18n="profilePhotoTitle">Profile Photo</h4>
+                <div style="font-size:0.78rem; color:var(--text-muted);" data-i18n="profilePhotoSub">Upload or change your farmer profile photo</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Current Photo Row -->
+          <div style="display:flex; align-items:center; justify-content:space-between; padding:12px 14px; background:var(--light-mint-bg); border-radius:14px; border:1px solid rgba(46,125,50,0.14); margin-bottom:10px;">
+            <div style="display:flex; align-items:center; gap:14px;">
+              <div style="position:relative; width:64px; height:64px; border-radius:50%; overflow:hidden; border:2.5px solid var(--primary-mint); flex-shrink:0; box-shadow:0 3px 10px rgba(0,0,0,0.12);">
+                <img id="settingsCurrentPhotoImg" src="https://images.unsplash.com/photo-1595273670150-bd0c3c392e46?auto=format&fit=crop&w=200&q=80" alt="Current Photo" style="width:100%; height:100%; object-fit:cover;">
+              </div>
+              <div>
+                <div style="font-size:0.86rem; font-weight:800; color:var(--text-main); margin-bottom:2px;" data-i18n="currentPhoto">Current Profile Photo</div>
+                <div style="font-size:0.74rem; color:var(--text-muted);" id="settingsPhotoFormatNote">JPG, JPEG, PNG, WEBP (Max 5MB)</div>
+              </div>
+            </div>
+            <button type="button" class="btn-secondary" id="settingsChoosePhotoBtn" style="width:auto; min-height:auto; padding:8px 14px; font-size:0.8rem; font-weight:700; gap:6px; flex-shrink:0;" onclick="triggerSettingsPhotoUpload()">
+              <i class="fa-solid fa-camera"></i> <span id="settingsChoosePhotoText" data-i18n="changePhoto">Change Photo</span>
+            </button>
+          </div>
+
+          <!-- Hidden Native File Input (Directly opens device file/gallery picker) -->
+          <input type="file" id="settingsPhotoFileInput" accept="image/jpeg,image/jpg,image/png,image/webp" style="display:none;" onchange="handleSettingsPhotoSelect(event)">
+
+          <!-- Image Preview & Confirmation Box (Visible after a file is selected) -->
+          <div id="settingsPhotoPreviewSection" style="display:none; padding:14px; border-radius:14px; background:var(--card-bg); border:1.5px dashed var(--primary-mint); margin-top:10px; text-align:center;">
+            <div style="font-size:0.75rem; font-weight:800; color:var(--primary-mint); text-transform:uppercase; letter-spacing:0.5px; margin-bottom:10px;">
+              <i class="fa-solid fa-eye me-1"></i> New Photo Preview
+            </div>
+            <div style="position:relative; width:92px; height:92px; margin:0 auto 10px auto; border-radius:50%; overflow:hidden; border:3px solid var(--primary-mint); box-shadow:0 6px 18px rgba(46,125,50,0.25);">
+              <img id="settingsPhotoPreviewImg" src="" alt="New Photo Preview" style="width:100%; height:100%; object-fit:cover;">
+            </div>
+            <div id="settingsPhotoFileName" style="font-size:0.82rem; font-weight:700; color:var(--text-main); margin-bottom:4px;">selected-file.jpg (120 KB)</div>
+            
+            <!-- Alert / Status banner inside preview -->
+            <div id="settingsPhotoAlert" style="display:none; padding:8px 12px; border-radius:10px; font-size:0.78rem; font-weight:700; margin:8px 0 12px 0;"></div>
+
+            <!-- Action buttons: Save Photo & Cancel -->
+            <div style="display:flex; gap:10px; justify-content:center; margin-top:12px;">
+              <button type="button" class="btn-primary" id="settingsSavePhotoBtn" style="flex:1; justify-content:center; padding:10px 16px; font-size:0.84rem;" onclick="saveSettingsPhotoUpload()">
+                <i class="fa-solid fa-cloud-arrow-up me-1"></i> <span data-i18n="savePhoto">Save Photo</span>
+              </button>
+              <button type="button" class="btn-secondary" id="settingsCancelPhotoBtn" style="flex:1; justify-content:center; padding:10px 16px; font-size:0.84rem;" onclick="cancelSettingsPhotoUpload()">
+                <span data-i18n="cancel">Cancel</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Edit Profile Action Card -->
+        <div class="glass-card" style="margin-bottom:16px; cursor:pointer;" onclick="openEditProfileModal()" id="settingsEditProfileCard">
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <div style="display:flex; align-items:center; gap:12px;">
+              <div class="icon-circle-badge">
+                <i class="fa-solid fa-user-pen"></i>
+              </div>
+              <div>
+                <h4 style="font-size:0.95rem; font-weight:800; margin-bottom:2px;" data-i18n="editProfileTitle">Edit Profile</h4>
+                <div style="font-size:0.78rem; color:var(--text-muted);" data-i18n="editProfileSub">Manage name, contact, location &amp; photo</div>
+              </div>
+            </div>
+            <button class="btn-secondary" style="width:auto; min-height:auto; padding:6px 14px; font-size:0.78rem; font-weight:700;" onclick="event.stopPropagation(); openEditProfileModal();">
+              <i class="fa-solid fa-pen me-1"></i> <span data-i18n="editProfileTitle">Edit Profile</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Section Title: Farm & Preferences -->
+        <div class="section-header" style="margin-top:16px;">
+          <h3 class="section-title" data-i18n="farmPreferences">Farm & Preferences</h3>
+        </div>
+
+        <!-- Card 1: Farm Location & Soil Profile -->
+        <div class="glass-card" style="margin-bottom:14px; cursor:pointer;" onclick="openLocationPickerModal()">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+            <div style="display:flex; align-items:center; gap:12px;">
+              <div class="icon-circle-badge">
+                <i class="fa-solid fa-mountain-sun"></i>
+              </div>
+              <div>
+                <h4 style="font-size:0.95rem; font-weight:800;" data-i18n="farmLocSoilTitle">Farm Location & Soil Profile</h4>
+                <div style="font-size:0.78rem; color:var(--text-muted);" id="settingsLocSub">Active Farm Location</div>
+              </div>
+            </div>
+            <i class="fa-solid fa-chevron-right text-muted"></i>
+          </div>
+
+          <div style="display:flex; gap:12px;">
+            <div class="inner-param-box">
+              <div class="inner-param-title" data-i18n="soilTypeLabel">Soil Type</div>
+              <div class="inner-param-value" id="settingsSoilVal" data-i18n="soilTypeValue">Loam (Alluvial)</div>
+            </div>
+            <div class="inner-param-box">
+              <div class="inner-param-title" data-i18n="phLabel">pH Level</div>
+              <div class="inner-param-value" data-i18n="phValue">6.8 (Optimal)</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Card 2: Notification Preferences -->
+        <div class="glass-card" style="margin-bottom:14px;">
+          <div style="display:flex; align-items:center; gap:12px; margin-bottom:14px;">
+            <div class="icon-circle-badge">
+              <i class="fa-regular fa-bell"></i>
+            </div>
+            <div>
+              <h4 style="font-size:0.95rem; font-weight:800;" data-i18n="notifPrefTitle">Notification Preferences</h4>
+              <div style="font-size:0.78rem; color:var(--text-muted);" data-i18n="notifPrefSub">Alerts & advisories configuration</div>
+            </div>
+          </div>
+
+          <div class="task-item">
+            <div class="task-title" style="flex:1;" data-i18n="smsAlerts">SMS alerts</div>
+            <i class="fa-solid fa-circle-check text-success fa-lg"></i>
+          </div>
+          <div class="task-item">
+            <div class="task-title" style="flex:1;" data-i18n="voiceAdvisories">Voice advisories</div>
+            <i class="fa-solid fa-circle-check text-success fa-lg"></i>
+          </div>
+          <div class="task-item" style="border:none;">
+            <div class="task-title" style="flex:1;" data-i18n="weatherWarnings">Weather warnings</div>
+            <i class="fa-solid fa-circle-check text-success fa-lg"></i>
+          </div>
+        </div>
+
+        <!-- Card 3: Connected IoT Sensors -->
+        <div class="glass-card" style="margin-bottom:14px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+            <div style="display:flex; align-items:center; gap:12px;">
+              <div class="icon-circle-badge">
+                <i class="fa-solid fa-tower-broadcast"></i>
+              </div>
+              <div>
+                <h4 style="font-size:0.95rem; font-weight:800;" data-i18n="iotSensorsTitle">Connected IoT Sensors</h4>
+                <div style="font-size:0.78rem; color:var(--text-muted);" data-i18n="iotSensorsSub">2 devices online & synced</div>
+              </div>
+            </div>
+            <span class="badge badge-success" data-i18n="activeBadge">Active</span>
+          </div>
+
+          <div class="task-item">
+            <div style="display:flex; align-items:center; gap:8px; flex:1;">
+              <i class="fa-solid fa-temperature-arrow-down text-success"></i>
+              <span class="task-title" data-i18n="soilProbe">Soil moisture probe</span>
+            </div>
+            <span style="font-size:0.82rem; font-weight:800; color:var(--text-main);" data-i18n="soilProbeBatt">98% Batt</span>
+          </div>
+          <div class="task-item" style="border:none;">
+            <div style="display:flex; align-items:center; gap:8px; flex:1;">
+              <i class="fa-solid fa-cloud-sun text-success"></i>
+              <span class="task-title" data-i18n="weatherStation">Weather station</span>
+            </div>
+            <span style="font-size:0.82rem; font-weight:800; color:var(--text-main);" data-i18n="weatherStationStatus">Online</span>
+          </div>
+        </div>
+
+        <!-- Card 4: Language / भाषा -->
+        <div class="glass-card" style="margin-bottom:14px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+            <div style="display:flex; align-items:center; gap:12px;">
+              <div class="icon-circle-badge">
+                <i class="fa-solid fa-globe"></i>
+              </div>
+              <div>
+                <h4 style="font-size:0.95rem; font-weight:800;" data-i18n="langTitle">Language / भाषा</h4>
+                <div style="font-size:0.78rem; color:var(--text-muted);" data-i18n="langSub">Select preferred farming language</div>
+              </div>
+            </div>
+            <i class="fa-solid fa-chevron-right text-muted"></i>
+          </div>
+          <select class="form-select" id="settingsLangSelect" style="width:100%;" onchange="changeLanguage(this.value)">
+            <option value="en">English (Default)</option>
+            <option value="hi">हिंदी (Hindi)</option>
+            <option value="gu">ગુજરાતી (Gujarati)</option>
+            <option value="pa">ਪੰਜਾਬੀ (Punjabi)</option>
+            <option value="mr">मराठी (Marathi)</option>
+            <option value="ta">தமிழ் (Tamil)</option>
+            <option value="te">తెలుగు (Telugu)</option>
+            <option value="kn">ಕನ್ನಡ (Kannada)</option>
+            <option value="bn">বাংলা (Bengali)</option>
+          </select>
+        </div>
+
+        <!-- Card 5: Extended System Preferences & Feature Links -->
+        <div class="glass-card" style="margin-bottom:14px;">
+          <div class="task-item">
+            <i class="fa-solid fa-circle-half-stroke fa-lg text-warning"></i>
+            <div style="flex:1;">
+              <div class="task-title" data-i18n="themeSettings">Theme</div>
+              <div class="task-meta" data-i18n="themeSub">Light / Dark / System</div>
+            </div>
+            <button class="btn-secondary" style="width:auto; padding:4px 12px; font-size:0.75rem; min-height:auto;" onclick="toggleTheme()" data-i18n="toggleThemeBtn">Toggle Theme</button>
+          </div>
+
+          <div class="task-item" style="cursor:pointer;" onclick="openVoiceAssistant()">
+            <i class="fa-solid fa-microphone fa-lg text-success"></i>
+            <div style="flex:1;">
+              <div class="task-title" data-i18n="voiceAssistantSettingsTitle">Voice Assistant Settings</div>
+              <div class="task-meta" data-i18n="voiceAssistantSettingsSub">Speech locale & mic sensitivity test</div>
+            </div>
+            <i class="fa-solid fa-chevron-right text-muted"></i>
+          </div>
+
+          <div class="task-item" style="cursor:pointer;" onclick="openRiskSimulatorModal()">
+            <i class="fa-solid fa-sliders fa-lg" style="color:var(--primary-mint);"></i>
+            <div style="flex:1;">
+              <div class="task-title" data-i18n="riskSimulatorSettingsTitle">Risk Simulator Settings</div>
+              <div class="task-meta" data-i18n="riskSimulatorSettingsSub">Adjust parameters for disease risk calculation</div>
+            </div>
+            <i class="fa-solid fa-chevron-right text-muted"></i>
+          </div>
+
+          <div class="task-item">
+            <i class="fa-solid fa-location-crosshairs fa-lg text-primary"></i>
+            <div style="flex:1;">
+              <div class="task-title" data-i18n="locationPermissionTitle">Location Permission</div>
+              <div class="task-meta" data-i18n="locationPermissionSub">GPS automatic sync for maps & weather</div>
+            </div>
+            <input type="checkbox" class="task-checkbox" checked onclick="useCurrentGpsLocation()">
+          </div>
+
+          <div class="task-item" style="cursor:pointer;" onclick="switchScreen('reports')">
+            <i class="fa-solid fa-file-pdf fa-lg text-danger"></i>
+            <div style="flex:1;">
+              <div class="task-title" data-i18n="farmReport">Printable Farm Report</div>
+              <div class="task-meta" data-i18n="printableFarmReportSub">Official A4 PDF Summary & Plan</div>
+            </div>
+            <i class="fa-solid fa-chevron-right text-muted"></i>
+          </div>
+
+          <div class="task-item" style="cursor:pointer;" onclick="switchScreen('community')">
+            <i class="fa-solid fa-people-group fa-lg text-primary"></i>
+            <div style="flex:1;">
+              <div class="task-title" data-i18n="community">Community Farming</div>
+              <div class="task-meta" data-i18n="communityFarmingSub">Harvester sharing clusters & pools</div>
+            </div>
+            <i class="fa-solid fa-chevron-right text-muted"></i>
+          </div>
+
+          <div class="task-item" style="cursor:pointer;" onclick="switchScreen('waterCredit')">
+            <i class="fa-solid fa-droplet fa-lg text-primary"></i>
+            <div style="flex:1;">
+              <div class="task-title" data-i18n="waterCredit">Water Credit</div>
+              <div class="task-meta" data-i18n="waterCreditSub">Gold Tier Score (780 / 900)</div>
+            </div>
+            <i class="fa-solid fa-chevron-right text-muted"></i>
+          </div>
+
+          <div class="task-item" style="cursor:pointer;" onclick="switchScreen('market')">
+            <i class="fa-solid fa-store fa-lg text-warning"></i>
+            <div style="flex:1;">
+              <div class="task-title" data-i18n="marketMatching">Market Matching</div>
+              <div class="task-meta" data-i18n="marketMatchingSub">Nearest APMC Mandi rates & selling guide</div>
+            </div>
+            <i class="fa-solid fa-chevron-right text-muted"></i>
+          </div>
+
+          <div class="task-item" style="border:none; cursor:pointer;" onclick="alert('Help & Support: Farmer Helpline 1800-AGRI-TWIN (24x7)')">
+            <i class="fa-solid fa-circle-question fa-lg text-success"></i>
+            <div style="flex:1;">
+              <div class="task-title" data-i18n="helpSupportTitle">Help & Support</div>
+              <div class="task-meta" data-i18n="helpSupportSub">24x7 Farmer Helpline & FAQs</div>
+            </div>
+            <i class="fa-solid fa-chevron-right text-muted"></i>
+          </div>
+        </div>
+
+        <!-- Card 6: Account Login / Logout Row -->
+        <div class="glass-card" style="margin-bottom:14px;">
+          <div class="task-item" style="border:none; cursor:pointer;" onclick="triggerLogout()">
+            <i class="fa-solid fa-arrow-right-from-bracket fa-lg text-danger"></i>
+            <div style="flex:1;">
+              <div class="task-title text-danger" style="font-weight:800;" data-i18n="logoutBtn">Logout</div>
+              <div class="task-meta" id="settingsLogoutSub" data-i18n="logoutSub">Sign out safely from your account</div>
+            </div>
+            <i class="fa-solid fa-chevron-right text-danger"></i>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= OTHER GLOBAL FEATURES ================= -->
+
+      <!-- Voice Assistant Modal (Powered by Google Gemini Live Voice-to-Voice) -->
+      <div class="overlay-modal" id="voiceAssistantModal" role="dialog" aria-modal="true" aria-labelledby="voiceModalTitle">
+        <div class="modal-sheet voice-modal-sheet">
+          <!-- Header Bar -->
+          <div class="voice-modal-header">
+            <div class="voice-status-badge-container">
+              <span class="badge voice-badge-idle" id="voiceStatusBadge">
+                <i class="fa-solid fa-circle-dot me-1" id="voiceBadgeIcon"></i> <span id="voiceBadgeText">Ready</span>
+              </span>
+            </div>
+            <button class="icon-btn voice-close-btn" onclick="closeVoiceAssistant()" aria-label="Close Assistant">
+              <i class="fa-solid fa-xmark"></i>
+            </button>
+          </div>
+
+          <!-- Hero Voice Stage -->
+          <div class="voice-hero-stage">
+            <div class="voice-orb-container" id="voiceOrbContainer">
+              <div class="voice-orb-ripple r1"></div>
+              <div class="voice-orb-ripple r2"></div>
+              <button class="voice-orb-btn" id="voiceOrbBtn" onclick="toggleVoiceAssistantMic()" aria-label="Toggle Microphone">
+                <i class="fa-solid fa-microphone" id="voiceOrbIcon"></i>
+              </button>
+            </div>
+
+            <div class="voice-status-caption" id="voiceStatusCaption">
+              Tap microphone or start speaking
+            </div>
+
+            <!-- Dynamic Sound Waveform Bars -->
+            <div class="voice-waveform-bars" id="voiceWaveformBars">
+              <span class="bar b1"></span>
+              <span class="bar b2"></span>
+              <span class="bar b3"></span>
+              <span class="bar b4"></span>
+              <span class="bar b5"></span>
+              <span class="bar b6"></span>
+              <span class="bar b7"></span>
+            </div>
+          </div>
+
+          <!-- Live Conversation Transcript Stream -->
+          <div class="voice-conversation-feed" id="voiceConversationFeed">
+            <div class="voice-user-bubble" id="voiceUserBubble" style="display:none;">
+              <div class="bubble-meta"><i class="fa-solid fa-user me-1"></i> <span id="voiceUserMetaName">Farmer</span></div>
+              <div class="bubble-text" id="voiceUserText">"Mere khet ka soil moisture kaisa hai?"</div>
+            </div>
+
+            <div class="voice-ai-bubble" id="voiceAiBubble">
+              <div class="bubble-meta">
+                <span><i class="fa-solid fa-wand-magic-sparkles me-1 text-mint"></i> AgriTwin Live Companion</span>
+                <span class="live-tag" id="voiceAiLiveTag"><i class="fa-solid fa-wave-square me-1"></i> Live</span>
+              </div>
+              <div class="bubble-text" id="voiceAiText">
+                Namaste! I am your AgriTwin AI Companion. Ask me about your crop health, soil moisture, today's tasks, weather, or ask me to open any app feature.
+              </div>
+              <div class="voice-nav-suggestion" id="voiceNavSuggestion" style="display:none;">
+                <button class="btn-secondary voice-nav-btn" id="voiceNavBtn" onclick="executeVoiceNavAction()">
+                  <i class="fa-solid fa-arrow-up-right-from-square me-1"></i> <span id="voiceNavBtnText">Go to Feature</span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Quick Farmer Topic Chips -->
+          <div class="voice-quick-chips" id="voiceQuickChips">
+            <button class="chip-item" onclick="sendQuickVoiceQuery('Mere khet ka soil moisture aur irrigation requirement kya hai?')">💧 Soil & Water</button>
+            <button class="chip-item" onclick="sendQuickVoiceQuery('Meri crop ki health aur stage kya hai?')">🌾 Crop Stage</button>
+            <button class="chip-item" onclick="sendQuickVoiceQuery('Kya aaj yellow rust ya koi disease risk hai?')">⚠️ Disease Risk</button>
+            <button class="chip-item" onclick="sendQuickVoiceQuery('Aaj khet ke kya pending tasks hain?')">📋 Farm Tasks</button>
+            <button class="chip-item" onclick="sendQuickVoiceQuery('AI Crop Scanner open karo')">📷 Open Scanner</button>
+          </div>
+
+          <!-- Controls Bar -->
+          <div class="voice-controls-row">
+            <button class="btn-voice-stop" id="voiceStopBtn" onclick="stopVoiceAssistantSpeaking()" title="Interrupt / Stop speech">
+              <i class="fa-solid fa-stop me-1"></i> Stop
+            </button>
+            <div class="voice-input-group">
+              <input type="text" class="form-input voice-text-input" id="voiceTextInput" placeholder="Type query here..." onkeydown="if(event.key==='Enter') submitVoiceTextInput()">
+              <button class="btn-primary voice-send-btn" id="voiceSendBtn" onclick="submitVoiceTextInput()" aria-label="Send Query">
+                <i class="fa-solid fa-paper-plane"></i>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Farmer Profile -->
+      <section id="screen-profile" class="screen-view" style="display:none;">
+        <!-- Header: Name + Village/District (top-left), Hamburger Menu (top-right) -->
+        <div class="section-header" style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+          <div>
+            <h3 style="font-size:1.15rem; font-weight:800; margin:0;" id="profileHeaderName">Arsh</h3>
+            <div style="font-size:0.75rem; color:var(--text-muted);" id="profileHeaderSub">Sector 4, Ludhiana (Punjab)</div>
+          </div>
+          <button class="icon-btn" onclick="openHamburgerDrawer()" aria-label="Open menu" style="background:rgba(0,0,0,0.04); border:none; width:38px; height:38px; border-radius:50%; display:flex; align-items:center; justify-content:center; cursor:pointer;">
+            <i class="fa-solid fa-bars" style="font-size:1.15rem; color:var(--text-main);"></i>
+          </button>
+        </div>
+
+        <!-- Large Avatar & Quick Stats Card -->
+        <div class="glass-card" style="text-align:center; margin-bottom:14px; padding:18px 14px;">
+          <div style="position:relative; display:inline-block; margin-bottom:10px;">
+            <img src="https://images.unsplash.com/photo-1595273670150-bd0c3c392e46?auto=format&fit=crop&w=200&q=80" alt="Farmer Avatar" id="profileLargeAvatar" style="width:84px; height:84px; border-radius:50%; border:3px solid var(--primary-mint); object-fit:cover;">
+          </div>
+          <h3 style="font-size:1.2rem; font-weight:800; margin-bottom:2px;" id="profileDisplayName">Arsh</h3>
+          <p style="font-size:0.78rem; color:var(--text-muted); margin-bottom:12px;" id="profileFarmerId">Verified Expert Farmer • ID: #AG-88291</p>
+          
+          <!-- Quick Stats Row (Farm Area | Current Crop | Crop Stage) -->
+          <div style="display:grid; grid-template-columns: repeat(3, 1fr); gap:8px; margin-bottom:0; text-align:center;">
+            <div style="background:rgba(46,125,50,0.06); padding:8px 4px; border-radius:8px; border:1px solid rgba(46,125,50,0.12);">
+              <div style="font-size:0.65rem; color:var(--text-muted); font-weight:700;" data-i18n="farmAreaStat">FARM AREA</div>
+              <strong style="font-size:0.86rem; color:var(--primary-mint);" id="profStatArea">4.5 Acres</strong>
+            </div>
+            <div style="background:rgba(46,125,50,0.06); padding:8px 4px; border-radius:8px; border:1px solid rgba(46,125,50,0.12);">
+              <div style="font-size:0.65rem; color:var(--text-muted); font-weight:700;" data-i18n="cropStat">CROP</div>
+              <strong style="font-size:0.86rem; color:var(--primary-mint);" id="profStatCrop">BT Cotton</strong>
+            </div>
+            <div style="background:rgba(46,125,50,0.06); padding:8px 4px; border-radius:8px; border:1px solid rgba(46,125,50,0.12);">
+              <div style="font-size:0.65rem; color:var(--text-muted); font-weight:700;" data-i18n="stageStat">STAGE</div>
+              <strong style="font-size:0.86rem; color:var(--primary-mint);" id="profStatStage">Flowering (Day 62)</strong>
+            </div>
+          </div>
+        </div>
+
+        <!-- Details Card (Mobile, Email, Village, District, State) -->
+        <div id="profileViewMode">
+          <div class="glass-card" style="margin-bottom:12px;">
+            <h4 style="font-size:0.9rem; font-weight:800; margin-bottom:10px; color:var(--primary-mint);"><i class="fa-solid fa-id-card me-1"></i> <span data-i18n="personalDetailsTitle">Personal & Location Details</span></h4>
+            <div style="font-size:0.82rem; color:var(--text-main); display:grid; gap:8px;">
+              <div style="display:flex; justify-content:space-between;"><span style="color:var(--text-muted);" data-i18n="mobileLabel">Mobile:</span> <strong id="profPhone">+91 98765 43210</strong></div>
+              <div style="display:flex; justify-content:space-between;"><span style="color:var(--text-muted);" data-i18n="emailLabel">Email:</span> <strong id="profEmail">arsh.punjab@agriscan.in</strong></div>
+              <div style="display:flex; justify-content:space-between;"><span style="color:var(--text-muted);" data-i18n="villageLabel">Village/Taluka:</span> <strong id="profVillage">Sector 4</strong></div>
+              <div style="display:flex; justify-content:space-between;"><span style="color:var(--text-muted);" data-i18n="districtLabel">District:</span> <strong id="profDistrict">Ludhiana</strong></div>
+              <div style="display:flex; justify-content:space-between;"><span style="color:var(--text-muted);" data-i18n="stateLabel">State:</span> <strong id="profState">Punjab</strong></div>
+            </div>
+          </div>
+
+          <div class="glass-card">
+            <h4 style="font-size:0.9rem; font-weight:800; margin-bottom:10px; color:var(--primary-mint);"><i class="fa-solid fa-mountain-sun me-1"></i> Farm Location & Soil Parameters</h4>
+            <p style="font-size:0.82rem; color:var(--text-main);" id="profLocation">Location: Punjab Sector 4 • Soil: Loam (Alluvial) • pH: 6.8 (Optimal)</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- Community Farming Hub -->
+      <section id="screen-community" class="screen-view" style="display:none;">
+        <div class="section-header">
+          <h3 class="section-title"><i class="fa-solid fa-people-group" style="color:var(--primary-mint);"></i> <span data-i18n="communityFarmingTitle">Community Farming Hub</span></h3>
+        </div>
+
+        <div class="glass-card" style="margin-bottom:14px; cursor:pointer;" onclick="switchScreen('cropHealth', 'healthHistory')">
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <div style="display:flex; align-items:center; gap:12px;">
+              <div class="icon-circle-badge" style="background:rgba(220, 38, 38, 0.1); color:#dc2626;">
+                <i class="fa-solid fa-map-location-dot"></i>
+              </div>
+              <div>
+                <h4 style="font-size:0.95rem; font-weight:800;" data-i18n="commHealthTitle">Community Crop Health & Outbreaks</h4>
+                <div style="font-size:0.78rem; color:var(--text-muted);" data-i18n="commHealthSub">Nearby disease reports, Leaflet outbreak map & farmer alerts</div>
+              </div>
+            </div>
+            <i class="fa-solid fa-chevron-right text-muted"></i>
+          </div>
+        </div>
+
+        <div class="glass-card" style="margin-bottom:14px; cursor:pointer;" onclick="switchScreen('waterCredit')">
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <div style="display:flex; align-items:center; gap:12px;">
+              <div class="icon-circle-badge" style="background:rgba(37, 99, 235, 0.1); color:#2563eb;">
+                <i class="fa-solid fa-droplet"></i>
+              </div>
+              <div>
+                <h4 style="font-size:0.95rem; font-weight:800;" data-i18n="waterCreditTitle">Water Credit Program</h4>
+                <div style="font-size:0.78rem; color:var(--text-muted);" data-i18n="waterCreditSub">Aquifer conservation & sustainable irrigation credits</div>
+              </div>
+            </div>
+            <span class="badge badge-warning" data-i18n="comingSoonBadge">Coming Soon</span>
+          </div>
+        </div>
+
+        <div class="glass-card" style="margin-bottom:14px; cursor:pointer;" onclick="switchScreen('marketMatching')">
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <div style="display:flex; align-items:center; gap:12px;">
+              <div class="icon-circle-badge" style="background:rgba(217, 119, 6, 0.1); color:#d97706;">
+                <i class="fa-solid fa-handshake"></i>
+              </div>
+              <div>
+                <h4 style="font-size:0.95rem; font-weight:800;" data-i18n="marketMatchingTitle">Market Matching & Direct Buyer Pool</h4>
+                <div style="font-size:0.78rem; color:var(--text-muted);" data-i18n="marketMatchingSub">Contract farming & direct mandi buyer matching</div>
+              </div>
+            </div>
+            <span class="badge badge-warning">Coming Soon</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Water Credit (Coming Soon) -->
+      <section id="screen-waterCredit" class="screen-view" style="display:none;">
+        <div class="section-header">
+          <h3 class="section-title"><i class="fa-solid fa-droplet" style="color:var(--primary-mint);"></i> Water Credit Program</h3>
+        </div>
+        <div class="glass-card" style="text-align:center; padding:36px 20px;">
+          <i class="fa-solid fa-cloud-showers-water fa-3x" style="color:var(--primary-mint); margin-bottom:14px; opacity:0.8;"></i>
+          <h3 style="font-size:1.15rem; font-weight:800; color:var(--text-main); margin-bottom:6px;" data-i18n="waterCreditTitle">Water Credit & Irrigation Verification</h3>
+          <span class="badge badge-warning" style="font-size:0.8rem; padding:4px 12px; margin-bottom:14px; display:inline-block;" data-i18n="featureComingSoon">Feature Coming Soon</span>
+          <p style="font-size:0.82rem; color:var(--text-muted); max-width:360px; margin:0 auto; line-height:1.5;">
+            <span data-i18n="waterCreditDesc">Track drip efficiency, reduce groundwater drawdown, and earn certified water conservation credits linked with state irrigation boards.</span>
+          </p>
+        </div>
+      </section>
+
+      <!-- Market Matching (Coming Soon) -->
+      <section id="screen-market" class="screen-view" style="display:none;">
+        <div class="section-header">
+          <h3 class="section-title"><i class="fa-solid fa-handshake" style="color:var(--primary-mint);"></i> Direct Market Matching</h3>
+        </div>
+        <div class="glass-card" style="text-align:center; padding:36px 20px;">
+          <i class="fa-solid fa-store-slash fa-3x" style="color:#d97706; margin-bottom:14px; opacity:0.8;"></i>
+          <h3 style="font-size:1.15rem; font-weight:800; color:var(--text-main); margin-bottom:6px;" data-i18n="directMarketMatchingTitle">Direct Buyer & Mandi Matching</h3>
+          <span class="badge badge-warning" style="font-size:0.8rem; padding:4px 12px; margin-bottom:14px; display:inline-block;">Feature Coming Soon</span>
+          <p style="font-size:0.82rem; color:var(--text-muted); max-width:360px; margin:0 auto; line-height:1.5;">
+            <span data-i18n="marketMatchingDesc">Connect directly with verified corporate procurement hubs, export buyers, and local APMCs to eliminate middleman margins.</span>
+          </p>
+        </div>
+      </section>
+
+      <!-- Notifications -->
+      <section id="screen-notifications" class="screen-view" style="display:none;">
+        <div class="section-header">
+          <h3 class="section-title"><i class="fa-solid fa-bell" style="color:var(--primary-mint);"></i> <span data-i18n="notificationsTitle">Notifications & Alerts</span></h3>
+          <button class="btn-secondary" style="width:auto; padding:4px 12px; font-size:0.75rem; min-height:auto;" onclick="markAllNotificationsRead()" data-i18n="markAllReadBtn">Mark all as read</button>
+        </div>
+
+        <!-- Notification Category Filter Bar (Step 8 Extension) -->
+        <div class="notif-category-bar" role="tablist" aria-label="Notification categories">
+          <button type="button" class="notif-category-chip active" onclick="filterNotificationCategory('all', this)" role="tab" aria-selected="true" id="notifChipAll">
+            <i class="fa-solid fa-layer-group"></i> <span data-i18n="notifAll">All</span> <span class="notif-chip-count" id="notifCountAll">3</span>
+          </button>
+          <button type="button" class="notif-category-chip" onclick="filterNotificationCategory('farm', this)" role="tab" aria-selected="false" id="notifChipFarm">
+            <i class="fa-solid fa-wheat-awn"></i> <span data-i18n="notifFarm">Farm Alerts</span> <span class="notif-chip-count" id="notifCountFarm">1</span>
+          </button>
+          <button type="button" class="notif-category-chip" onclick="filterNotificationCategory('risk', this)" role="tab" aria-selected="false" id="notifChipRisk">
+            <i class="fa-solid fa-shield-virus"></i> <span data-i18n="notifRisk">Disease & Risk</span> <span class="notif-chip-count" id="notifCountRisk">1</span>
+          </button>
+          <button type="button" class="notif-category-chip" onclick="filterNotificationCategory('system', this)" role="tab" aria-selected="false" id="notifChipSystem">
+            <i class="fa-solid fa-microchip"></i> <span data-i18n="notifSystem">System</span> <span class="notif-chip-count" id="notifCountSystem">1</span>
+          </button>
+          <button type="button" class="notif-category-chip notif-category-news" onclick="filterNotificationCategory('news', this)" role="tab" aria-selected="false" id="notifChipNews">
+            <i class="fa-solid fa-newspaper"></i> <span data-i18n="notifNews">Agriculture News</span> <span class="notif-chip-badge" id="notifCountNews">Live Feed</span>
+          </button>
+        </div>
+
+        <div id="notificationsListContainer">
+          <!-- Existing Risk Alert -->
+          <div class="glass-card notif-card" data-category="risk" style="margin-bottom:10px;">
+            <div class="notif-unread-dot" title="Unread alert"></div>
+            <div class="task-item" style="align-items:flex-start; padding-right:12px;">
+              <div style="width:36px; height:36px; border-radius:10px; background:rgba(220,38,38,0.12); display:flex; align-items:center; justify-content:center; flex-shrink:0;">
+                <i class="fa-solid fa-triangle-exclamation text-danger fa-lg"></i>
+              </div>
+              <div style="flex:1;">
+                <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; margin-bottom:2px;">
+                  <div class="task-title" style="font-weight:700; font-size:0.9rem;">High Yellow Rust Disease Alert</div>
+                  <span class="badge badge-danger">High Risk</span>
+                </div>
+                <div class="task-meta" style="font-size:0.8rem; line-height:1.4;">88% humidity & 14°C temp favoring rapid spore multiplication. • Today</div>
+                <div class="notif-tag"><i class="fa-solid fa-shield-virus me-1"></i> Disease & Pest Alert • ICAR-IIWBR</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Existing Farm Notification -->
+          <div class="glass-card notif-card" data-category="farm" style="margin-bottom:10px;">
+            <div class="notif-unread-dot" title="Unread task reminder"></div>
+            <div class="task-item" style="align-items:flex-start; padding-right:12px;">
+              <div style="width:36px; height:36px; border-radius:10px; background:rgba(245,158,11,0.12); display:flex; align-items:center; justify-content:center; flex-shrink:0;">
+                <i class="fa-solid fa-spray-can text-warning fa-lg"></i>
+              </div>
+              <div style="flex:1;">
+                <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; margin-bottom:2px;">
+                  <div class="task-title" style="font-weight:700; font-size:0.9rem;">Propiconazole Foliar Spray Reminder</div>
+                  <span class="badge badge-warning">Task Due</span>
+                </div>
+                <div class="task-meta" style="font-size:0.8rem; line-height:1.4;">Scheduled spray window open before 10 AM. • 2 hours ago</div>
+                <div class="notif-tag"><i class="fa-solid fa-wheat-awn me-1"></i> Crop Task Reminder • Wheat Sector A</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Existing System Notification -->
+          <div class="glass-card notif-card" data-category="system" style="margin-bottom:10px;">
+            <div class="task-item" style="align-items:flex-start;">
+              <div style="width:36px; height:36px; border-radius:10px; background:rgba(59,130,246,0.12); display:flex; align-items:center; justify-content:center; flex-shrink:0;">
+                <i class="fa-solid fa-droplet text-primary fa-lg"></i>
+              </div>
+              <div style="flex:1;">
+                <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; margin-bottom:2px;">
+                  <div class="task-title" style="font-weight:700; font-size:0.9rem;">Drip Line A Irrigation Cycle Completed</div>
+                  <span class="badge badge-success">Completed</span>
+                </div>
+                <div class="task-meta" style="font-size:0.8rem; line-height:1.4;">3,200 Liters applied at optimal root zone depth. • Yesterday</div>
+                <div class="notif-tag"><i class="fa-solid fa-microchip me-1"></i> Smart Irrigation IoT • Node 2</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- New: Agriculture & Farming News Category Container (Step 8) -->
+          <div class="glass-card notif-card notif-news-card" data-category="news" id="agriNewsSection">
+            <div class="notif-news-header">
+              <div style="display:flex; align-items:center; gap:10px;">
+                <div class="notif-news-icon-badge">
+                  <i class="fa-solid fa-newspaper"></i>
+                </div>
+                <div>
+                  <h4 class="notif-news-title" data-i18n="agriNewsTitle">Agriculture & Farming News</h4>
+                  <div class="notif-news-subtitle" data-i18n="agriNewsSub">Official advisories, crop bulletins & government updates</div>
+                </div>
+              </div>
+              <span class="badge badge-success"><i class="fa-solid fa-satellite-dish me-1"></i> Live Channel</span>
+            </div>
+
+            <!-- Dynamic News Feed Items (populated when real API updates arrive) -->
+            <div id="agriNewsItemsContainer" class="agri-news-items-list"></div>
+
+            <!-- Official Waiting/Ready State (No fabricated news) -->
+            <div id="agriNewsEmptyState" class="agri-news-empty-panel">
+              <div class="agri-news-status-banner">
+                <i class="fa-solid fa-circle-check text-success me-1"></i>
+                <span>Official Data Pipeline Ready • Listening for Verified Regional Bulletins</span>
+              </div>
+              <p class="agri-news-info-text">
+                This category delivers verified agricultural updates for your region including:
+              </p>
+              <div class="agri-news-types-grid">
+                <div class="agri-news-type-pill"><i class="fa-solid fa-newspaper text-mint"></i> Farming News</div>
+                <div class="agri-news-type-pill"><i class="fa-solid fa-seedling text-mint"></i> Crop Alerts</div>
+                <div class="agri-news-type-pill"><i class="fa-solid fa-shield-virus text-mint"></i> Disease/Pest Alerts</div>
+                <div class="agri-news-type-pill"><i class="fa-solid fa-cloud-sun-rain text-mint"></i> Weather Alerts</div>
+                <div class="agri-news-type-pill"><i class="fa-solid fa-chart-line text-mint"></i> Market / APMC Updates</div>
+                <div class="agri-news-type-pill"><i class="fa-solid fa-landmark text-mint"></i> Government Schemes</div>
+                <div class="agri-news-type-pill"><i class="fa-solid fa-user-doctor text-mint"></i> Farmer Advisories</div>
+              </div>
+              <div class="agri-news-official-portals">
+                <div class="agri-news-portals-label"><i class="fa-solid fa-shield-halved me-1"></i> Verified Official Agriculture Portals:</div>
+                <div class="agri-news-portals-links">
+                  <a href="https://agricoop.nic.in" target="_blank" rel="noopener noreferrer" class="agri-portal-link" title="Ministry of Agriculture & Farmers Welfare">
+                    <i class="fa-solid fa-arrow-up-right-from-square me-1"></i> Agricoop (MoA&FW)
+                  </a>
+                  <a href="https://icar.org.in" target="_blank" rel="noopener noreferrer" class="agri-portal-link" title="Indian Council of Agricultural Research">
+                    <i class="fa-solid fa-arrow-up-right-from-square me-1"></i> ICAR Research
+                  </a>
+                  <a href="https://kisansuvidha.gov.in" target="_blank" rel="noopener noreferrer" class="agri-portal-link" title="Kisan Suvidha Farmer Portal">
+                    <i class="fa-solid fa-arrow-up-right-from-square me-1"></i> Kisan Suvidha Portal
+                  </a>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Printable Farm Health Report -->
+      <section id="screen-reports" class="screen-view" style="display:none;">
+        <div class="section-header no-print">
+          <h3 class="section-title"><i class="fa-solid fa-file-pdf" style="color:var(--primary-mint);"></i> <span data-i18n="printableFarmReportTitle">Printable Farm Health Report</span></h3>
+          <button class="btn-primary" style="width:auto; padding:6px 16px; font-size:0.8rem; min-height:auto;" onclick="window.print()"><i class="fa-solid fa-print me-1"></i> <span data-i18n="printPdfBtn">Print / Download A4 PDF</span></button>
+        </div>
+
+        <div id="printableFarmReport" class="glass-card" style="background:#fff; color:#111; padding:28px; border-radius:12px; border:2px solid #2e7d32;">
+          <div style="display:flex; justify-content:space-between; align-items:flex-start; border-bottom:3px solid #2e7d32; padding-bottom:14px; margin-bottom:16px;">
+            <div style="display:flex; align-items:center; gap:12px;">
+              <img src="assets/logo-icon.png" alt="AgriTwin" style="width:48px; height:48px; object-fit:contain; border-radius:50%; border:1.5px solid #2e7d32; padding:2px; background:#fff;">
+              <div>
+                <h2 style="color:#2e7d32; font-weight:800; font-size:1.5rem; margin-bottom:2px;">AgriTwin — Official Farm Health Audit</h2>
+                <p style="font-size:0.8rem; color:#555;">Generated via Step 1 Pre-Symptom Risk Engine & AI Diagnostics</p>
+              </div>
+            </div>
+            <div style="text-align:right;">
+              <div style="font-weight:800; font-size:0.95rem; color:#111;" id="reportFarmerName">Arsh (#AG-88291)</div>
+              <div style="font-size:0.78rem; color:#666;" id="reportDateStr">Date: Sep 19, 2026</div>
+            </div>
+          </div>
+
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:14px; margin-bottom:16px; background:#f9fafb; padding:12px; border-radius:8px; border:1px solid #e5e7eb;">
+            <div>
+              <div style="font-size:0.75rem; text-transform:uppercase; font-weight:800; color:#4b5563;">Farmer Profile</div>
+              <div style="font-weight:700; font-size:0.88rem;" id="reportProfileDetail">Arsh • Punjab Sector 4</div>
+              <div style="font-size:0.78rem; color:#666;" id="reportCropDetail">Primary Crop: BT Cotton (4.5 Acres)</div>
+            </div>
+            <div>
+              <div style="font-size:0.75rem; text-transform:uppercase; font-weight:800; color:#4b5563;">Soil & Weather Summary</div>
+              <div style="font-weight:700; font-size:0.88rem;" id="reportSoilDetail">Soil: Loam (Alluvial) • pH 6.8</div>
+              <div style="font-size:0.78rem; color:#666;">Weather: 28°C • Humidity 65% • Rain 15%</div>
+            </div>
+          </div>
+
+          <div style="margin-bottom:16px; padding:12px; border-radius:8px; background:#fef2f2; border:1px solid #fca5a5;">
+            <div style="font-size:0.75rem; text-transform:uppercase; font-weight:800; color:#dc2626;">Step 1 Risk Engine Status</div>
+            <h3 style="font-size:1.1rem; font-weight:800; color:#dc2626; margin:4px 0;">Disease Risk Level: High Risk (78/100)</h3>
+            <p style="font-size:0.8rem; color:#374151;">Primary Weather-Based Possibility (Not Confirmed): Yellow Rust (Stripe Rust). High humidity (88%) and favorable temperature range (10°C–20°C) active.</p>
+          </div>
+
+          <div style="margin-bottom:16px;">
+            <h4 style="font-size:0.9rem; font-weight:800; color:#2e7d32; margin-bottom:8px; border-bottom:1px solid #e5e7eb; padding-bottom:4px;">Active Disease Control & Priority Action Plan</h4>
+            <div style="font-size:0.8rem; line-height:1.5;">
+              <p style="margin-bottom:4px;">• <strong>Foliar Spray:</strong> Propiconazole 25% EC (1 ml/L water • 200 ml/acre in 200L water clear morning spray before 10 AM).</p>
+              <p style="margin-bottom:4px;">• <strong>Cultural Practice:</strong> Clear field drainage channels to lower micro-climate leaf humidity.</p>
+              <p style="margin-bottom:4px;">• <strong>KVK Contact:</strong> ICAR Krishi Vigyan Kendra Ludhiana Helpline 1800-180-1551.</p>
+            </div>
+          </div>
+
+          <div style="font-size:0.72rem; color:#6b7280; border-top:1px solid #e5e7eb; padding-top:8px; text-align:center;">
+            Source Citation: ICAR-Indian Institute of Wheat and Barley Research Advisory Bulletin 2026 • AgriScan Vision Digital Twin Audit
+          </div>
+        </div>
+      </section>
+
+      <!-- Global Search -->
+      <section id="screen-globalSearch" class="screen-view" style="display:none;">
+        <div class="section-header">
+          <h3 class="section-title"><i class="fa-solid fa-magnifying-glass" style="color:var(--primary-mint);"></i> <span data-i18n="searchHeader">Search</span></h3>
+        </div>
+        <div class="glass-card" style="margin-bottom:12px;">
+          <input type="text" class="form-input" data-i18n-placeholder="searchPlaceholder" placeholder="Search crops, diseases, machinery, APMC..." id="globalSearchInput" onkeyup="filterSearchResults()">
+        </div>
+        <div class="glass-card" id="searchResultsContainer">
+          <div style="text-align:center; padding:16px; color:var(--text-muted);" id="searchEmptyState">
+            <p style="font-size:0.82rem;">Try searching: "Loam soil", "IoT sensors", "Today's plan"</p>
+          </div>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- Global Floating Mic Button -->
+    <div class="floating-mic" onclick="openVoiceAssistant()" title="Ask Voice Assistant">
+      <i class="fa-solid fa-microphone"></i>
+    </div>
+
+    <!-- Bottom Taskbar (6 Tabs: Home | Fields | Crop Health | Planner | Farm Resources | Profile) -->
+    <nav class="bottom-nav" aria-label="Main Navigation">
+      <a class="nav-item active" id="nav-home" onclick="switchScreen('home')" aria-label="Home">
+        <i class="fa-solid fa-house"></i>
+        <span data-i18n="navHome">Home</span>
+      </a>
+      <a class="nav-item" id="nav-digitalTwin" onclick="switchScreen('digitalTwin')" aria-label="Fields">
+        <i class="fa-solid fa-microchip"></i>
+        <span data-i18n="navTwin">Fields</span>
+      </a>
+      <a class="nav-item" id="nav-cropHealth" onclick="switchScreen('cropHealth')" aria-label="Crop Health">
+        <i class="fa-solid fa-seedling"></i>
+        <span data-i18n="navHealth">Crop Health</span>
+      </a>
+      <a class="nav-item" id="nav-planner" onclick="switchScreen('planner')" aria-label="Planner">
+        <i class="fa-solid fa-calendar-check"></i>
+        <span data-i18n="navPlanner">Planner</span>
+      </a>
+      <a class="nav-item" id="nav-resources" onclick="switchScreen('resources')" aria-label="Farm Resources">
+        <i class="fa-solid fa-map-location-dot"></i>
+        <span data-i18n="navResources">Resources</span>
+      </a>
+      <a class="nav-item" id="nav-profile" onclick="switchScreen('profile')" aria-label="Profile">
+        <div class="nav-avatar-wrapper">
+          <img src="https://images.unsplash.com/photo-1595273670150-bd0c3c392e46?auto=format&fit=crop&w=100&q=80" alt="Profile" class="nav-avatar-img">
+        </div>
+        <span data-i18n="navProfile">Profile</span>
+      </a>
+    </nav>
+
+    <!-- Instagram-style Hamburger Side Drawer Overlay -->
+    <div class="drawer-overlay" id="hamburgerDrawerOverlay" onclick="closeHamburgerDrawer()"></div>
+    <aside class="drawer-sheet" id="hamburgerDrawer" aria-label="Settings and Features Menu" role="dialog" aria-modal="true">
+      <div class="drawer-header">
+        <div style="display:flex; align-items:center; gap:10px;">
+          <img src="https://images.unsplash.com/photo-1595273670150-bd0c3c392e46?auto=format&fit=crop&w=100&q=80" alt="Farmer" class="farmer-avatar" style="width:34px; height:34px; border-radius:50%; object-fit:cover; border:2px solid var(--primary-mint);">
+          <div>
+            <div style="font-weight:800; font-size:0.95rem;" id="drawerFarmerName">Arsh</div>
+            <div style="font-size:0.72rem; color:var(--text-muted);" data-i18n="menuOptions">Menu & Options</div>
+          </div>
+        </div>
+        <button class="icon-btn" onclick="closeHamburgerDrawer()" aria-label="Close menu" style="background:none; border:none; font-size:1.2rem; color:var(--text-main); cursor:pointer;">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <div class="drawer-body">
+        <div class="drawer-item" onclick="switchScreen('settings'); closeHamburgerDrawer();" aria-label="Settings">
+          <i class="fa-solid fa-gear drawer-icon"></i>
+          <span data-i18n="drawerSettings">Settings</span>
+          <i class="fa-solid fa-chevron-right drawer-arrow"></i>
+        </div>
+
+        <div class="drawer-item" onclick="switchScreen('reports'); closeHamburgerDrawer();" aria-label="Reports">
+          <i class="fa-solid fa-chart-pie drawer-icon"></i>
+          <span data-i18n="drawerReports">Reports</span>
+          <i class="fa-solid fa-chevron-right drawer-arrow"></i>
+        </div>
+
+        <div class="drawer-item" onclick="switchScreen('community'); closeHamburgerDrawer();" aria-label="Community Farming">
+          <i class="fa-solid fa-people-group drawer-icon"></i>
+          <span data-i18n="drawerCommunity">Community Farming</span>
+          <i class="fa-solid fa-chevron-right drawer-arrow"></i>
+        </div>
+
+        <div class="drawer-item" onclick="switchScreen('waterCredit'); closeHamburgerDrawer();" aria-label="Water Credit">
+          <i class="fa-solid fa-droplet drawer-icon"></i>
+          <span data-i18n="drawerWaterCredit">Water Credit</span>
+          <i class="fa-solid fa-chevron-right drawer-arrow"></i>
+        </div>
+
+        <div class="drawer-item" onclick="switchScreen('marketMatching'); closeHamburgerDrawer();" aria-label="Market Matching">
+          <i class="fa-solid fa-handshake drawer-icon"></i>
+          <span data-i18n="drawerMarket">Market Matching</span>
+          <i class="fa-solid fa-chevron-right drawer-arrow"></i>
+        </div>
+
+        <div class="drawer-item" onclick="switchScreen('notifications'); closeHamburgerDrawer();" aria-label="Notifications and Alerts">
+          <i class="fa-regular fa-bell drawer-icon"></i>
+          <span data-i18n="drawerNotifications">Notifications & Alerts</span>
+          <i class="fa-solid fa-chevron-right drawer-arrow"></i>
+        </div>
+
+        <div class="drawer-item" onclick="switchScreen('help'); closeHamburgerDrawer();" aria-label="Help and Support">
+          <i class="fa-regular fa-circle-question drawer-icon"></i>
+          <span data-i18n="drawerHelp">Help & Support</span>
+          <i class="fa-solid fa-chevron-right drawer-arrow"></i>
+        </div>
+
+        <hr class="drawer-divider">
+
+        <div class="drawer-item drawer-item-danger" onclick="handleLogout(); closeHamburgerDrawer();" aria-label="Logout">
+          <i class="fa-solid fa-arrow-right-from-bracket drawer-icon"></i>
+          <span data-i18n="drawerLogout">Logout</span>
+        </div>
+      </div>
+    </aside>
+    <!-- Onboarding & Pan-India Location Picker Modal -->
+    <div class="overlay-modal" id="locationPickerModal">
+      <div class="modal-sheet" style="max-height:88vh; overflow-y:auto;">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+          <div>
+            <h3 style="font-size:1.1rem; font-weight:800; color:var(--primary-mint);" data-i18n="onboardingTitle">Pan-India Location & Farm Profile</h3>
+            <p style="font-size:0.78rem; color:var(--text-muted);" data-i18n="onboardingSub">Select your state, district, and crop profile anywhere in India</p>
+          </div>
+          <button class="icon-btn" onclick="closeModal('locationPickerModal')"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+
+        <div style="margin-bottom:14px;">
+          <button class="btn-primary" style="background:#2563eb; color:#fff;" onclick="useCurrentGpsLocation()">
+            <i class="fa-solid fa-location-crosshairs me-1"></i> <span data-i18n="useGpsLocation">Use My Current GPS Location</span>
+          </button>
+        </div>
+
+        <form onsubmit="event.preventDefault(); saveLocationModalSelection();">
+          <div class="form-group">
+            <label class="form-label" data-i18n="selectState">State</label>
+            <select class="form-select" id="modalStateSelect" onchange="handleModalStateChange(this.value)">
+              <!-- Dynamically populated from INDIA_REGIONS -->
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" data-i18n="selectDistrict">District</label>
+            <select class="form-select" id="modalDistrictSelect">
+              <!-- Dynamically populated -->
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" data-i18n="enterVillage">Village / Taluka / Sector</label>
+            <input type="text" class="form-input" id="modalVillageInput" value="Sector 4">
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" data-i18n="soilTypeLabel">Soil Type</label>
+            <select class="form-select" id="modalSoilSelect">
+              <option value="Loam (Alluvial)">Loam (Alluvial) - दोमट / जलोढ़</option>
+              <option value="Black Soil (Regur)">Black Soil (Regur) - काली मिट्टी</option>
+              <option value="Red & Yellow Soil">Red & Yellow Soil - लाल और पीली मिट्टी</option>
+              <option value="Laterite Soil">Laterite Soil - लैटेराइट मिट्टी</option>
+              <option value="Arid / Desert Soil">Arid / Desert Soil - शुष्क / मरुस्थलीय</option>
+              <option value="Mountain / Forest Soil">Mountain / Forest Soil - पर्वतीय मिट्टी</option>
+              <option value="Saline & Alkaline Soil">Saline & Alkaline Soil - लवणीय एवं क्षारीय</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Primary Crop</label>
+            <select class="form-select" id="modalCropSelect">
+              <!-- Dynamically populated based on state -->
+            </select>
+          </div>
+
+          <div style="display:flex; gap:10px; margin-top:16px;">
+            <button type="submit" class="btn-primary" data-i18n="saveChanges">Save & Update Profile</button>
+            <button type="button" class="btn-secondary" onclick="closeModal('locationPickerModal')" data-i18n="cancel">Cancel</button>
+          </div>
+        </form>
+      </div>
+    <!-- Detailed Live Weather & Crop Alerts Modal (Specification Requirement 2) -->
+    <div class="overlay-modal" id="weatherDetailModal">
+      <div class="modal-sheet">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+          <div>
+            <h3 style="font-size:1.1rem; font-weight:800; color:var(--primary-mint);"><i class="fa-solid fa-cloud-sun me-1"></i> Live Weather & Crop Alert Intelligence</h3>
+            <p style="font-size:0.78rem; color:var(--text-muted);" id="weatherModalLoc">Punjab Sector 4 • Active Zone</p>
+          </div>
+          <button class="icon-btn" onclick="closeModal('weatherDetailModal')"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+
+        <div style="text-align:center; background:var(--header-bg); padding:16px; border-radius:16px; margin-bottom:14px; border:1px solid var(--card-border);">
+          <i class="fa-solid fa-sun fa-3x" style="color:#d97706; margin-bottom:6px;"></i>
+          <h2 style="font-size:2rem; font-weight:800; color:var(--text-main); margin-bottom:2px;" id="weatherModalTemp">28°C</h2>
+          <p style="font-size:0.85rem; font-weight:700; color:var(--primary-mint);">Partly Sunny • Ideal Spray Weather</p>
+        </div>
+
+        <div class="grid-2" style="margin-bottom:14px;">
+          <div style="background:var(--light-mint-bg); padding:12px; border-radius:12px; text-align:center;">
+            <div style="font-size:0.75rem; color:var(--text-muted);"><i class="fa-solid fa-droplet text-primary"></i> Humidity</div>
+            <strong style="font-size:1.1rem; color:var(--text-main);" id="weatherModalHumidity">65%</strong>
+          </div>
+          <div style="background:var(--light-mint-bg); padding:12px; border-radius:12px; text-align:center;">
+            <div style="font-size:0.75rem; color:var(--text-muted);"><i class="fa-solid fa-cloud-rain text-info"></i> Rain Probability</div>
+            <strong style="font-size:1.1rem; color:var(--text-main);" id="weatherModalRain">15% (Low)</strong>
+          </div>
+          <div style="background:var(--light-mint-bg); padding:12px; border-radius:12px; text-align:center;">
+            <div style="font-size:0.75rem; color:var(--text-muted);"><i class="fa-solid fa-wind text-secondary"></i> Wind Speed</div>
+            <strong style="font-size:1.1rem; color:var(--text-main);" id="weatherModalWind">12 km/h SW</strong>
+          </div>
+          <div style="background:var(--light-mint-bg); padding:12px; border-radius:12px; text-align:center;">
+            <div style="font-size:0.75rem; color:var(--text-muted);"><i class="fa-solid fa-temperature-arrow-up text-warning"></i> UV Index</div>
+            <strong style="font-size:1.1rem; color:var(--text-main);" id="weatherModalUv">5 (Moderate)</strong>
+          </div>
+        </div>
+
+        <div class="glass-card" style="margin-bottom:14px; background:#f0fdf4; border-color:#bbf7d0;">
+          <h4 style="font-size:0.88rem; font-weight:800; color:var(--primary-mint); margin-bottom:6px;"><i class="fa-solid fa-shield-halved me-1"></i> Crop Weather Advisory</h4>
+          <p style="font-size:0.82rem; color:var(--text-main);" id="weatherModalAdvisory">Favorable weather for cotton boll development. High solar radiation enhances photosynthesis. Perform foliar spray before 6:00 PM.</p>
+        </div>
+
+        <button class="btn-primary" style="width:100%; justify-content:center;" onclick="closeModal('weatherDetailModal')" data-i18n="closeWeatherReport">Close Weather Report</button>
+      </div>
+    </div>
+
+    <!-- Voice Assistant Modal -->
+    <div class="overlay-modal" id="voiceModal">
+      <div class="modal-sheet">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+          <div>
+            <h3 style="font-size:1.1rem; font-weight:800; color:var(--primary-mint);"><i class="fa-solid fa-microphone me-1"></i> AI Kisan Voice Assistant</h3>
+            <p style="font-size:0.78rem; color:var(--text-muted);" id="voiceStatusText" data-i18n="voiceSpeakPrompt">Tap microphone to speak or type a question.</p>
+          </div>
+          <button class="icon-btn" onclick="closeModal('voiceModal')"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+
+        <div style="text-align:center; padding:16px 0;">
+          <button class="voice-mic-btn" id="voiceMicBtn" onclick="toggleVoiceListening()" aria-label="Microphone Button">
+            <i class="fa-solid fa-microphone fa-2x"></i>
+          </button>
+          <div style="font-size:0.75rem; color:var(--text-muted); margin-top:8px;">Web Speech API Active • Real App State Answers</div>
+        </div>
+
+        <!-- Text Fallback Input -->
+        <div class="form-group" style="margin-top:12px;">
+          <div style="display:flex; gap:8px;">
+            <input type="text" class="form-input" id="voiceTextInput" placeholder="Or type e.g. 'what is my risk' or 'open scanner'" onkeypress="if(event.key==='Enter') processVoiceQuery(this.value)">
+            <button class="btn-primary" style="width:auto; padding:0 16px;" onclick="processVoiceQuery(document.getElementById('voiceTextInput').value)" data-i18n="askBtn">Ask</button>
+          </div>
+        </div>
+
+        <!-- Output Answer Box -->
+        <div id="voiceAnswerOutput"></div>
+      </div>
+    </div>
+
+    <!-- Global Search Modal -->
+    <div class="overlay-modal" id="globalSearchModal">
+      <div class="modal-sheet" style="max-height:85vh; overflow-y:auto;">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+          <h3 style="font-size:1.1rem; font-weight:800; color:var(--primary-mint);"><i class="fa-solid fa-magnifying-glass me-1"></i> Global Farm Search</h3>
+          <button class="icon-btn" onclick="closeModal('globalSearchModal')"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+
+        <div class="form-group">
+          <input type="text" class="form-input" id="globalSearchInput" placeholder="Search fields, tasks, scans, diseases..." oninput="runGlobalSearch(this.value)">
+        </div>
+
+        <div id="globalSearchResults">
+          <div style="text-align:center; padding:24px; color:var(--text-muted);">
+            <i class="fa-solid fa-magnifying-glass fa-2x" style="margin-bottom:8px; opacity:0.4;"></i>
+            <p style="font-size:0.85rem;" data-i18n="searchDbPrompt">Type to search fields, tasks, scans, and disease database.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Edit Farmer Profile Modal -->
+    <div class="overlay-modal" id="editProfileModal">
+      <div class="modal-sheet" style="max-height:88vh; overflow-y:auto;">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+          <h3 style="font-size:1.1rem; font-weight:800; color:var(--primary-mint);"><i class="fa-solid fa-user-pen me-1"></i> Edit Farmer Profile</h3>
+          <button class="icon-btn" onclick="closeModal('editProfileModal')"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+
+        <form onsubmit="event.preventDefault(); saveFarmerProfileEdit();">
+          <div style="text-align:center; margin-bottom:14px;">
+            <div style="position:relative; display:inline-block;">
+              <img src="https://images.unsplash.com/photo-1595273670150-bd0c3c392e46?auto=format&fit=crop&w=200&q=80" alt="Avatar" id="editAvatarPreview" style="width:72px; height:72px; border-radius:50%; object-fit:cover; border:3px solid var(--primary-mint);">
+              <label for="editAvatarInput" style="position:absolute; bottom:0; right:0; background:var(--primary-mint); color:#fff; width:26px; height:26px; border-radius:50%; display:flex; align-items:center; justify-content:center; cursor:pointer;">
+                <i class="fa-solid fa-camera" style="font-size:0.75rem;"></i>
+              </label>
+              <input type="file" id="editAvatarInput" accept="image/*" style="display:none;" onchange="handleImageUpload(event, 'editAvatarPreview')">
+            </div>
+            <div style="font-size:0.75rem; color:var(--text-muted); margin-top:4px;">Tap camera icon to update profile picture</div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Full Name</label>
+            <input type="text" class="form-input" id="editProfileName" value="Arsh">
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Mobile Number</label>
+            <input type="text" class="form-input" id="editProfilePhone" value="+91 98765 43210">
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Email Address</label>
+            <input type="email" class="form-input" id="editProfileEmail" value="arsh.punjab@agriscan.in">
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Village / Taluka</label>
+            <input type="text" class="form-input" id="editProfileVillage" value="Sector 4">
+          </div>
+
+          <div style="display:grid; grid-template-columns: 1fr 1fr; gap:10px;">
+            <div class="form-group">
+              <label class="form-label">District</label>
+              <input type="text" class="form-input" id="editProfileDistrict" value="Ludhiana">
+            </div>
+            <div class="form-group">
+              <label class="form-label">State</label>
+              <input type="text" class="form-input" id="editProfileState" value="Punjab">
+            </div>
+          </div>
+
+          <div style="display:flex; gap:10px; margin-top:16px;">
+            <button type="submit" class="btn-primary" style="flex:1; justify-content:center;" data-i18n="saveProfileBtn">Save Profile</button>
+            <button type="button" class="btn-secondary" style="flex:1; justify-content:center;" onclick="closeModal('editProfileModal')" data-i18n="cancel">Cancel</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+
+
+    <!-- Risk Simulator Settings Modal -->
+    <div class="overlay-modal" id="riskSimulatorModal">
+      <div class="modal-sheet" style="max-height:88vh; overflow-y:auto;">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+          <h3 style="font-size:1.1rem; font-weight:800; color:var(--primary-mint);"><i class="fa-solid fa-sliders me-1"></i> Risk Simulator Settings</h3>
+          <button class="icon-btn" onclick="closeModal('riskSimulatorModal')"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+
+        <div style="background:var(--light-mint-bg); padding:12px; border-radius:12px; margin-bottom:16px;">
+          <p style="font-size:0.82rem; color:var(--text-main); line-height:1.5;">
+            Adjust the parameters below to see how different conditions affect your disease risk. 
+            This helps you understand which factors increase or decrease risk on your farm.
+          </p>
+        </div>
+
+        <form onsubmit="event.preventDefault(); saveRiskSimulatorSettings();">
+          <div class="form-group">
+            <label class="form-label">
+              <i class="fa-solid fa-droplet" style="color:var(--primary-mint);"></i> Humidity
+              <strong id="simHumidityVal" style="float:right; color:var(--primary-mint);">86%</strong>
+            </label>
+            <input type="range" min="30" max="100" value="86" class="form-input" style="width:100%; accent-color:var(--primary-mint);" id="simHumidity" oninput="document.getElementById('simHumidityVal').innerText = this.value + '%'">
+            <div style="font-size:0.72rem; color:var(--text-muted); margin-top:4px;">High humidity increases disease risk</div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">
+              <i class="fa-solid fa-mountain-sun" style="color:var(--primary-mint);"></i> Soil Moisture
+              <strong id="simMoistureVal" style="float:right; color:var(--primary-mint);">68%</strong>
+            </label>
+            <input type="range" min="20" max="95" value="68" class="form-input" style="width:100%; accent-color:var(--primary-mint);" id="simMoisture" oninput="document.getElementById('simMoistureVal').innerText = this.value + '%'">
+            <div style="font-size:0.72rem; color:var(--text-muted); margin-top:4px;">Wet soil can favor some diseases</div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label"><i class="fa-solid fa-leaf" style="color:var(--primary-mint);"></i> Crop Growth Stage</label>
+            <select class="form-select" id="simStage">
+              <option value="Seedling">Seedling</option>
+              <option value="Tillering" selected>Tillering</option>
+              <option value="Jointing">Jointing</option>
+              <option value="Heading">Heading</option>
+              <option value="Flowering">Flowering</option>
+              <option value="Grain Filling">Grain Filling</option>
+            </select>
+            <div style="font-size:0.72rem; color:var(--text-muted); margin-top:4px;">Different stages are vulnerable to different diseases</div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label"><i class="fa-solid fa-users" style="color:var(--primary-mint);"></i> Check Reports Within</label>
+            <select class="form-select" id="simRadius">
+              <option value="15">15 KM Radius</option>
+              <option value="25" selected>25 KM Radius</option>
+              <option value="50">50 KM Radius</option>
+            </select>
+            <div style="font-size:0.72rem; color:var(--text-muted); margin-top:4px;">Nearby farmer reports within this distance</div>
+          </div>
+
+          <div style="display:flex; gap:10px; margin-top:16px;">
+            <button type="submit" class="btn-primary" style="flex:1; justify-content:center;">
+              <i class="fa-solid fa-floppy-disk me-1"></i> Apply Settings
+            </button>
+            <button type="button" class="btn-secondary" style="flex:1; justify-content:center;" onclick="closeModal('riskSimulatorModal')">Cancel</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+  </div>
+  </div>
+
+  <!-- Leaflet JS for Maps -->
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <!-- Supabase JS SDK -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <!-- Environment Configuration & Supabase Client -->
+  <script src="/env-config.js"></script>
+  <script src="supabaseClient.js"></script>
+  <!-- Core Modules -->
+  <script src="storage.js"></script>
+  <!-- Translations Dictionary & Central t() Helper -->
+  <script src="translations.js"></script>
+  <script src="state.js"></script>
+  <script src="toast.js"></script>
+  <script src="bottomSheet.js"></script>
+  <script src="riskEngine.js"></script>
+  <script src="scanner.js"></script>
+  <script src="diagnosis.js"></script>
+  <script src="monitor.js"></script>
+  <script src="digitalTwin.js"></script>
+  <script src="planner.js"></script>
+  <script src="voiceAssistant.js"></script>
+  <script src="globalSearch.js"></script>
+  <!-- Translations Dictionary -->
+  
+  <!-- Application JS Controller -->
+  <script src="app.js"></script>
+
+</body>
+</html>

@@ -1,0 +1,27 @@
+{
+  "model_name": "Crop_Scanner_CNN_LSTM",
+  "architecture": "CNN (4 Conv Blocks) + Sequence Projection + 2-Layer LSTM + Dense Softmax",
+  "dataset": "Rice Leaf Disease Dataset (Ai dataset.zip)",
+  "classes": [
+    "bacterial leaf blight",
+    "brown spot",
+    "healthy",
+    "leaf blast",
+    "leaf scald",
+    "narrow brown spot",
+    "neck blast",
+    "rice hispa",
+    "sheath blight",
+    "tungro"
+  ],
+  "training_samples": 4490,
+  "validation_samples": 787,
+  "test_samples": 2000,
+  "training_duration_seconds": 3497.1,
+  "best_val_accuracy": 0.8462516069412231,
+  "test_accuracy": 0.8224999904632568,
+  "test_loss": 0.8966221809387207,
+  "epochs_trained": 18,
+  "h5_path": "C:\\Users\\Karan Mishra\\AgriTwin\\models\\crop_scanner\\crop_scanner_cnn_lstm.h5",
+  "class_names_path": "C:\\Users\\Karan Mishra\\AgriTwin\\models\\crop_scanner\\class_names.json"
+}
