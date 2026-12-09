@@ -1,22 +1,3 @@
- https://chromewebstore.google.com/detail/ehllkhjndgnlokhomdlhgbineffifcbj?utm_source=item-share-cb
-
- https://chromewebstore.google.com/detail/efaagigdgamehbpimpiagfpoihlkgamh?utm_source=item-share-cb
-
- https://chromewebstore.google.com/detail/mlloloooolpffjkjaclpfpeednngpjon?utm_source=item-share-cb
-
- https://chromewebstore.google.com/detail/ofgdcdohlhjfdhbnfkikfeakhpojhpgm?utm_source=item-share-cb
-
-
-
-
-
-
-
-
-
-
-
-
 # AgriTwin — Smart Crop Health & Digital Twin Web Platform
 
 AgriTwin is a modern, responsive, pre-symptom crop health intelligence and digital twin web platform built for Indian farmers. It features multi-language support (English, Hindi, Gujarati, Punjabi, Marathi, Tamil, Telugu, Kannada, Bengali), 3D isometric field visualization, Open-Meteo weather telemetry, Leaflet OpenStreetMap agricultural resource tracking, real-time Gemini Live voice interaction, and trained CNN + LSTM AI crop disease diagnostics.
